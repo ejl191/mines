@@ -1,6 +1,9 @@
 # Mines
 
-Windows 3.1 style Minesweeper, made for phones. Plain HTML, CSS and JavaScript with no build step and no dependencies.
+Windows 3.1 style Minesweeper, made for phones.
+
+- **`android/`** is the native Android app, in Kotlin with nothing outside Android itself. It needs Android 8 or later and has no internet permission.
+- **The rest of this folder** is an earlier web version, in plain HTML, CSS and JavaScript.
 
 ## The original's options
 
@@ -21,18 +24,32 @@ Windows 3.1 style Minesweeper, made for phones. Plain HTML, CSS and JavaScript w
 
 Fields that are wider than tall turn to match the way you hold the phone. The game in progress is saved after every move, and the clock stops while you are away. The Phone menu has vibration, turning, hold time and fit to screen.
 
-## Running it
+## Android app
+
+Open `android/` in Android Studio, or build it from the command line with a JDK (17 or later) and the Android SDK:
+
+    cd android
+    ./gradlew assembleRelease     # app/build/outputs/apk/release/app-release.apk
+    ./gradlew testDebugUnitTest   # rules, plus touch tests on the real views
+
+The touch tests save a picture of each screen in `android/build/shots`.
+
+**Signing key.** Release builds are signed with `android/mines.jks`, which git ignores. Keep it safe: Android only installs an update over the app if the same key signed it, and uninstalling loses the best times. Without the file, release builds use your debug key. Raise `versionCode` in `android/app/build.gradle.kts` for each release.
+
+| File | What is in it |
+| --- | --- |
+| `Game.kt` | The rules, with no Android in them |
+| `Art.kt` | Pixel art, colours and counters |
+| `BoardView.kt` | The field: drawing, zoom, panning and touch |
+| `Widgets.kt` | Title bar, counters, thumb controls, window layout and dialog frame |
+| `MainActivity.kt` | The game on screen: menus, dialogs, clock and saving |
+| `Settings.kt`, `Sound.kt` | What is remembered, and the PC speaker |
+
+## Web version
 
     npm start      # serves http://localhost:8080
     npm test       # rules tests, needs Node 18 or later
 
-To install it on a phone, serve this folder over HTTPS (GitHub Pages works as is), open it, and choose Add to Home Screen. It then runs full screen and offline.
-
-## Files
-
-- `game.js` rules, with no drawing
-- `sprites.js` pixel art
-- `app.js` touch, zoom, menus, dialogs, clock and saving
-- `sw.js`, `manifest.webmanifest`, `icons/` install and offline support. Raise the version in `sw.js` if you add or rename files.
+Served over HTTPS it can be added to a phone's home screen and played offline.
 
 An unofficial tribute, not connected with Microsoft.
