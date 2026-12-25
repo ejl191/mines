@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pocket Minesweeper</title>
+<meta name="claude:search" content="A Minesweeper game for phones in the style of Windows 3.1. Tap to open a square, hold to plant a flag, pinch to zoom and drag to move around. It has Beginner, Intermediate, Expert and Custom fields, question marks, colour or black and white, sound, and saved best times. Grey bevelled buttons, red LED counters and a yellow smiley face.">
+<meta name="description" content="Windows 3.1 style Minesweeper, made for thumbs.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000080">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Minesweeper">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="desk">
+  <main id="win">
+    <div id="top">
+      <header>
+        <button id="ctl" aria-label="Close to desktop"></button>
+        <h1>Minesweeper</h1>
+        <button id="min" aria-label="Minimize"></button>
+      </header>
+      <nav id="menus" aria-label="Menus"></nav>
+    </div>
+    <section id="status" aria-label="Status">
+      <canvas id="left" class="led" width="156" height="92" role="img" aria-label="Mines left"></canvas>
+      <button id="face" aria-label="New game"><canvas width="136" height="136"></canvas></button>
+      <canvas id="time" class="led" width="156" height="92" role="img" aria-label="Seconds"></canvas>
+    </section>
+    <div id="host">
+      <canvas id="board" tabindex="0" role="application" aria-label="Minefield. Arrow keys move, Space opens, F plants a flag."></canvas>
+    </div>
+    <section id="tools" aria-label="Controls">
+      <div id="mode" role="radiogroup" aria-label="What a tap does">
+        <button id="dig" role="radio" aria-checked="true"><canvas width="96" height="96"></canvas>Dig</button>
+        <button id="flag" role="radio" aria-checked="false"><canvas width="96" height="96"></canvas>Flag</button>
+      </div>
+      <div id="over" hidden>
+        <p id="result"></p>
+        <button id="again" class="btn">New game</button>
+      </div>
+      <div id="zoom">
+        <button id="out" class="btn" aria-label="Zoom out">&minus;</button>
+        <button id="in" class="btn" aria-label="Zoom in">+</button>
+      </div>
+    </section>
+  </main>
+  <button id="icon" hidden><canvas width="128" height="128"></canvas><span>Minesweeper</span></button>
+</div>
+<canvas id="pop" width="192" height="192" aria-hidden="true" hidden></canvas>
+<div id="say" aria-live="polite"></div>
+
+<dialog id="custom" aria-labelledby="custom-t">
+  <h2 id="custom-t">Custom field</h2>
+  <form method="dialog">
+    <div class="fields"></div>
+    <div class="row"><button class="btn" value="ok">OK</button><button class="btn" value="cancel" formnovalidate>Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="best" aria-labelledby="best-t">
+  <h2 id="best-t">Fastest mine sweepers</h2>
+  <form method="dialog">
+    <table><tbody></tbody></table>
+    <div class="row"><button class="btn" value="ok">OK</button><button class="btn" type="button" id="reset">Reset scores</button></div>
+  </form>
+</dialog>
+
+<dialog id="record" aria-labelledby="record-t">
+  <h2 id="record-t">New record</h2>
+  <form method="dialog">
+    <p>You have the fastest time for <span id="record-l"></span> level. Please type your name.</p>
+    <input id="who" maxlength="24" autocomplete="nickname" autocapitalize="words" enterkeyhint="done" aria-label="Your name">
+    <div class="row"><button class="btn" value="ok">OK</button></div>
+  </form>
+</dialog>
+
+<dialog id="help" aria-labelledby="help-t">
+  <h2 id="help-t">How to play</h2>
+  <form method="dialog">
+    <div class="read">
+      <p>Open every square that has no mine. A number says how many mines touch that square.</p>
+      <dl>
+        <dt>Tap</dt><dd>Open a square.</dd>
+        <dt>Hold</dt><dd>Plant a flag. Hold again for a question mark, and again to clear it.</dd>
+        <dt>Tap a number</dt><dd>Once its flags are all placed, open the rest of the squares around it. A wrong flag here sets off a mine.</dd>
+        <dt>Dig / Flag</dt><dd>Swap what tap and hold do.</dd>
+        <dt>Drag, pinch</dt><dd>Move around and zoom a big field.</dd>
+        <dt>Smiley</dt><dd>Start again.</dd>
+      </dl>
+      <p>The clock starts on your first square and stops whenever you leave the game. Your field is kept until you come back.</p>
+      <p class="mouse">With a mouse, right-click plants flags. On a keyboard, use the arrows, Space and F, and F2 for a new game.</p>
+    </div>
+    <div class="row"><button class="btn" value="ok">OK</button></div>
+  </form>
+</dialog>
+
+<dialog id="about" aria-labelledby="about-t">
+  <h2 id="about-t">About Minesweeper</h2>
+  <form method="dialog">
+    <div class="who"><canvas width="128" height="128"></canvas><p>A phone-sized tribute to the Minesweeper that came with Windows 3.1. Unofficial, and not connected with Microsoft.</p></div>
+    <div class="row"><button class="btn" value="ok">OK</button></div>
+  </form>
+</dialog>
+
+<script src="game.js"></script>
+<script src="sprites.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
