@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Minesweeper</string>
+    <string name="app_name">Classic Games</string>
+    <string name="mines">Minesweeper</string>
+    <string name="solitaire">Solitaire</string>
+    <string name="spider">Spider</string>
+    <string name="hearts">Hearts</string>
+    <string name="black_jack">Black Jack</string>
     <color name="desk">#008080</color>
     <color name="title">#000080</color>
     <style name="App" parent="@android:style/Theme.Material.NoActionBar">

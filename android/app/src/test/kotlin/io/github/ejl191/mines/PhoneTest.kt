@@ -1,99 +1,43 @@
 package io.github.ejl191.mines
 
-import android.app.Dialog
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Insets
-import android.os.Looper
-import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.widget.EditText
-import android.widget.TextView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.Robolectric
-import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowChoreographer
-import org.robolectric.shadows.ShadowDialog
 import java.io.File
 import java.time.Duration
 
-private const val PHONE = "w411dp-h866dp-port-420dpi"
-
-/** Plays the real screen by touch. Pictures of each step land in build/shots. */
-@RunWith(RobolectricTestRunner::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = PHONE)
-class PhoneTest {
-    private lateinit var c: ActivityController<MainActivity>
-    private val a get() = c.get()
+/** Plays Minesweeper's real screen by touch. */
+class PhoneTest : ScreenTest<MinesActivity>() {
     private val g get() = a.game
     private val board get() = a.board
+    override val touched: View get() = board
     private val prefs get() = RuntimeEnvironment.getApplication().getSharedPreferences("mines", Context.MODE_PRIVATE)
 
     private fun open(level: Level = Level.BEGINNER) {
         if (level != Level.BEGINNER) Settings(prefs).level = level
-        c = Robolectric.buildActivity(MainActivity::class.java).setup()
-        idle()
+        start(MinesActivity::class.java)
     }
 
-    private fun idle(ms: Long = 50) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
-    private var down = 0L
-    private fun touch(action: Int, vararg p: Pair<Float, Float>) {
-        if (action == MotionEvent.ACTION_DOWN) down = SystemClock.uptimeMillis()
-        val props = p.indices.map { MotionEvent.PointerProperties().apply { id = it; toolType = MotionEvent.TOOL_TYPE_FINGER } }.toTypedArray()
-        val at = p.map { MotionEvent.PointerCoords().apply { x = it.first; y = it.second; pressure = 1f; size = 1f } }.toTypedArray()
-        val e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, p.size, props, at, 0, 0, 1f, 1f, 0, 0, 0x1002, 0)
-        board.dispatchTouchEvent(e)
-        e.recycle()
-    }
     private fun tap(i: Int) { val p = board.middle(i); touch(MotionEvent.ACTION_DOWN, p); idle(40); touch(MotionEvent.ACTION_UP, p); idle(20) }
     private fun hold(i: Int, ms: Long = 350) { val p = board.middle(i); touch(MotionEvent.ACTION_DOWN, p); idle(ms); touch(MotionEvent.ACTION_UP, p); idle(20) }
 
-    private fun views(v: View): Sequence<View> = sequence {
-        yield(v)
-        if (v is ViewGroup) for (n in 0 until v.childCount) yieldAll(views(v.getChildAt(n)))
-    }
-    private val screen get() = a.window.decorView
-    private fun named(s: String, within: View = screen) =
-        views(within).first { it.isShown && (it.contentDescription?.toString() == s || it is TextView && it.text.toString() == s) }
-    private fun press(s: String, within: View = screen) {
-        var v: View = named(s, within)
-        while (!v.isClickable) v = v.parent as View
-        assertTrue("$s should be enabled", v.isEnabled)
-        v.performClick(); idle()
-    }
-    @Suppress("DEPRECATION") private val popup get() = shadowOf(RuntimeEnvironment.getApplication()).latestPopupWindow
-    private fun menu(m: String, item: String) { press(m); press(item, popup.contentView) }
-    private val dialog: Dialog get() = ShadowDialog.getLatestDialog()
-    private val inDialog get() = dialog.window!!.decorView
     private fun time() = (named("${a.seconds()} seconds") as Led).value
-
-    /** Let time pass while drawing, since glides move as the field is drawn. */
-    private fun frames(ms: Int) {
-        val b = Bitmap.createBitmap(screen.width, screen.height, Bitmap.Config.ARGB_8888)
-        repeat(ms / 16) { idle(16); screen.draw(Canvas(b)) }
-    }
-
-    private fun shot(name: String, v: View = screen) {
-        val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
-        v.draw(Canvas(b))
-        File(System.getProperty("shots")!!).apply { mkdirs() }.resolve("$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
-    }
 
     @Test fun `tap opens, hold flags, and the clock waits for the first square`() {
         open()

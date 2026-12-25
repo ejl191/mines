@@ -15,8 +15,8 @@ android {
         applicationId = "io.github.ejl191.mines"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "2.0"
     }
 
     signingConfigs {
@@ -38,7 +38,7 @@ android {
     kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }
     testOptions.unitTests {
         isIncludeAndroidResources = true
-        all { it.maxParallelForks = 2; it.systemProperty("shots", rootProject.layout.buildDirectory.dir("shots").get().asFile.path) }
+        all { it.maxParallelForks = 3; it.systemProperty("shots", rootProject.layout.buildDirectory.dir("shots").get().asFile.path) }
     }
 }
 

@@ -83,10 +83,10 @@ class Kit(val context: Context, val pal: Palette) {
             setMeasuredDimension(if (MeasureSpec.getMode(w) == MeasureSpec.EXACTLY) MeasureSpec.getSize(w) else 0, line)
     }.apply { setBackgroundColor(Color.BLACK); layoutParams = LayoutParams(MATCH, WRAP) }
 
-    /** A hand-drawn mark. [draw] is told whether it is being pressed. */
-    inner class Mark(private val w: Number, private val h: Number, private val draw: Canvas.(Rect, Paint, Boolean) -> Unit) : Drawable() {
+    /** A hand-drawn mark. [draw] is told whether it is in the state [key], usually pressed. */
+    inner class Mark(private val w: Number, private val h: Number, private val key: Int = PRESSED, private val draw: Canvas.(Rect, Paint, Boolean) -> Unit) : Drawable() {
         private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        override fun draw(c: Canvas) = c.draw(bounds, p, PRESSED in state)
+        override fun draw(c: Canvas) = c.draw(bounds, p, key in state)
         override fun getIntrinsicWidth() = dp(w)
         override fun getIntrinsicHeight() = dp(h)
         override fun isStateful() = true
@@ -111,6 +111,23 @@ class Kit(val context: Context, val pal: Palette) {
         val w = b.width(); val h = b.height()
         drawLine(b.left + w * .1f, b.top + h * .55f, b.left + w * .4f, b.top + h * .85f, p)
         drawLine(b.left + w * .34f, b.top + h * .87f, b.left + w * .92f, b.top + h * .12f, p)
+    }
+    /** An option's round button, or its box, which is crossed when on. */
+    fun box(round: Boolean) = Mark(20, 20, SELECTED) { b, p, on ->
+        val s = dp(2).toFloat()
+        p.color = Color.BLACK
+        p.strokeWidth = s
+        if (round) {
+            val r = b.width() / 2f
+            drawCircle(b.exactCenterX(), b.exactCenterY(), r, p)
+            p.color = Color.WHITE; drawCircle(b.exactCenterX(), b.exactCenterY(), r - s, p)
+            if (on) { p.color = Color.BLACK; drawCircle(b.exactCenterX(), b.exactCenterY(), r / 2, p) }
+        } else {
+            drawRect(b, p)
+            p.color = Color.WHITE; drawRect(b.left + s, b.top + s, b.right - s, b.bottom - s, p)
+            p.color = Color.BLACK
+            if (on) { drawLine(b.left + s, b.top + s, b.right - s, b.bottom - s, p); drawLine(b.right - s, b.top + s, b.left + s, b.bottom - s, p) }
+        }
     }
 }
 
@@ -320,6 +337,44 @@ class GameWindow(
         c.drawColor(Color.BLACK)
         p.color = k.pal.face
         c.drawRect(line.toFloat(), (if (side) title.bottom else menus.bottom) + line.toFloat(), width - line.toFloat(), height - line.toFloat(), p)
+    }
+}
+
+/** A card game's window: it fills the screen, and joins the title and menu bars when the phone is on its side. */
+@SuppressLint("ViewConstructor")
+class TableWindow(
+    private val k: Kit, private val title: View, private val menus: View, private val table: View,
+    private val foot: LinearLayout, private val footRows: Int = 1,
+) : ViewGroup(k.context) {
+    private val line = k.line
+    private val barH = k.dp(40)
+    private val rowH = k.dp(50)
+    private var side = false
+
+    init { setBackgroundColor(Color.BLACK); listOf(title, menus, table, foot).forEach { addView(it) } }
+
+    private fun View.exactly(w: Int, h: Int) =
+        measure(MeasureSpec.makeMeasureSpec(max(0, w), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(max(0, h), MeasureSpec.EXACTLY))
+
+    override fun onMeasure(ws: Int, hs: Int) {
+        val w = MeasureSpec.getSize(ws)
+        val h = MeasureSpec.getSize(hs)
+        val inner = w - 2 * line
+        side = w > h && h < k.dp(520)
+        if (footRows > 1) foot.orientation = if (side) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        val footH = if (foot.visibility == GONE) 0 else rowH * (if (side) 1 else footRows)
+        menus.measure(MeasureSpec.makeMeasureSpec(inner, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(barH, MeasureSpec.EXACTLY))
+        if (side) title.exactly(inner - menus.measuredWidth - line, barH) else { title.exactly(inner, barH); menus.exactly(inner, barH) }
+        val bars = if (side) barH + 2 * line else 2 * barH + 3 * line
+        foot.exactly(inner, footH)
+        table.exactly(inner, h - bars - footH - line - if (footH > 0) line else 0)
+        setMeasuredDimension(w, h)
+    }
+    private fun View.at(x: Int, y: Int) = layout(x, y, x + measuredWidth, y + measuredHeight)
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        if (side) { menus.at(line, line); title.at(menus.right + line, line) } else { title.at(line, line); menus.at(line, title.bottom + line) }
+        table.at(line, menus.bottom + line)
+        foot.at(line, table.bottom + line)
     }
 }
 
