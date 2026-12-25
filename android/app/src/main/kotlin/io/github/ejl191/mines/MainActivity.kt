@@ -116,7 +116,7 @@ class MainActivity : Activity(), BoardView.Host {
         status.left.value = game.minesLeft
         tools.show(flagMode, when (game.status) {
             Status.WON -> "Cleared in ${seconds()} s"
-            Status.LOST -> "Boom!"
+            Status.LOST -> "Boom!" + when (val n = game.wrongFlags) { 0 -> ""; 1 -> "\n1 wrong flag"; else -> "\n$n wrong flags" }
             else -> null
         })
         pressing(false)
@@ -156,7 +156,12 @@ class MainActivity : Activity(), BoardView.Host {
     private fun finishGame() {
         banked = millis(); since = 0
         overAt = SystemClock.elapsedRealtime()
-        if (game.status == Status.LOST) { sound.lose(); buzz(0, 60, 40, 160); return }
+        if (game.status == Status.LOST) {
+            sound.lose(); buzz(0, 60, 40, 160)
+            // Opening around a number can set off a mine that is off the screen.
+            board.reveal(game.detonated.first())
+            return
+        }
         sound.win(); buzz(0, 30, 50, 30, 50, 30)
         val level = set.level
         val secs = seconds()
@@ -448,6 +453,7 @@ class MainActivity : Activity(), BoardView.Host {
             "Dig / Flag" to "Swap what tap and hold do.",
             "Drag, pinch" to "Move around and zoom a big field.",
             "Smiley" to "Start again.",
+            "After a bang" to "The mine on red is the one that went off. A crossed-out mine is a flag you put on a safe square.",
         )) body.addView(k.row().apply {
             isBaselineAligned = true
             addView(k.text(touch, 15f, scaled = true), k.dp(104), WRAP)

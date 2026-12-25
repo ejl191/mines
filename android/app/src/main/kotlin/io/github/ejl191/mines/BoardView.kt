@@ -69,12 +69,21 @@ class BoardView(context: Context, private val set: Settings, private val pal: Pa
         if (was != turned) recentre = true
         val fit = fitCell(availW, availH)
         // Big fields start at a size a thumb can hit, and scroll.
-        start = if (fit >= 34 * dp) min(fit, 56 * dp) else 36 * dp
+        start = if (fit >= 34 * dp) min(fit, 56 * dp) else peek(availW.toFloat())
         var w = min(availW.toFloat(), cols * start + 2 * pad)
         var h = min(availH.toFloat(), rows * start + 2 * pad)
         if (availW - w < 48 * dp) w = availW.toFloat()
         if (availH - h < 24 * dp) h = availH.toFloat()
         return Size(w.toInt(), h.toInt())
+    }
+
+    /**
+     * A size near 36dp that leaves half a square showing at the side, so that a field
+     * which runs on never looks as if it ends there.
+     */
+    private fun peek(across: Float): Float {
+        val shown = floor(across / (36 * dp) - .5f) + .5f
+        return if (shown + .5f < cols) across / shown else 36 * dp
     }
 
     private fun fitCell(w: Int, h: Int) = min((w - 2 * pad) / cols, (h - 2 * pad) / rows)
@@ -102,6 +111,22 @@ class BoardView(context: Context, private val set: Settings, private val pal: Pa
     private val spareY get() = height - 2 * pad - rows * cell
     private val scrolls get() = spareX < 0 || spareY < 0
 
+    /**
+     * The part of the view that shows squares. Where the field runs on, squares carry on to
+     * the window's edge, or to the scroll bar, with no frame to suggest that they stop.
+     */
+    private val sight = RectF()
+        get() = field.apply {
+            val x0 = pad + ox
+            val y0 = pad + oy
+            set(
+                if (ox < 0) 0f else x0,
+                if (oy < 0) pad / 2 else y0,
+                if (ox > spareX + 1 && spareX < 0) width - (if (spareY < 0) pad else 0f) else min(width - pad, x0 + cols * cell),
+                if (oy > spareY + 1 && spareY < 0) height - (if (spareX < 0) pad else pad / 2) else min(height - pad, y0 + rows * cell),
+            )
+        }
+
     private fun setCell(size: Float) { cell = size.coerceIn(minCell, maxCell) }
     private fun clamp() {
         ox = if (spareX >= 0) spareX / 2 else ox.coerceIn(spareX, 0f)
@@ -125,6 +150,23 @@ class BoardView(context: Context, private val set: Settings, private val pal: Pa
     }
     fun zoomBy(f: Float) { stop(); zoomTo(cell * f, width / 2f, height / 2f); keepZoom() }
     fun fitToScreen() = zoomBy(0f)
+
+    /** Glide until a square is comfortably in sight. */
+    fun reveal(i: Int) {
+        val (x, y) = middle(i)
+        val room = 1.5f * cell + pad
+        fun shift(at: Float, size: Int) = when {
+            size < 2 * room -> size / 2 - at
+            at < room -> room - at
+            at > size - room -> size - room - at
+            else -> 0f
+        }
+        val dx = if (spareX < 0) (ox + shift(x, width)).coerceIn(spareX, 0f) - ox else 0f
+        val dy = if (spareY < 0) (oy + shift(y, height)).coerceIn(spareY, 0f) - oy else 0f
+        if (dx == 0f && dy == 0f) return
+        scroller.startScroll(ox.toInt(), oy.toInt(), dx.roundToInt(), dy.roundToInt(), 400)
+        postInvalidateOnAnimation()
+    }
 
     /* ---------- Drawing ---------- */
 
@@ -170,13 +212,13 @@ class BoardView(context: Context, private val set: Settings, private val pal: Pa
 
         val x0 = (pad + ox).roundToInt().toFloat()
         val y0 = (pad + oy).roundToInt().toFloat()
-        // The sunken frame hugs the field, or the window where the field runs on.
-        val l = max(pad, x0); val t = max(pad, y0)
-        val r = min(width - pad, x0 + cols * cell); val b = min(height - pad, y0 + rows * cell)
+        val seen = sight
+        val l = seen.left; val t = seen.top; val r = seen.right; val b = seen.bottom
+        // The sunken frame goes round the field itself, so it only shows where the field ends.
         val e = (3 * dp).roundToInt().toFloat()
-        Art.bevel(c, l - e, t - e, r + e, b + e, e, pal.dark, if (pal.mono) pal.dark else Color.WHITE)
-
         c.save()
+        c.clipRect(l - e, t - e, r + e, b + e)
+        Art.bevel(c, x0 - e, y0 - e, x0 + cols * cell + e, y0 + rows * cell + e, e, pal.dark, if (pal.mono) pal.dark else Color.WHITE)
         c.clipRect(l, t, r, b)
         val sunk = sunkSquares()
         for (row in max(0, ((t - y0) / cell).toInt())..min(rows - 1, ((b - y0) / cell).toInt())) {
@@ -189,11 +231,32 @@ class BoardView(context: Context, private val set: Settings, private val pal: Pa
         }
         c.restore()
 
-        // Slim position markers when part of the field is off screen.
-        paint.color = pal.title
-        val s = 3 * dp
-        if (spareX < 0) { val k = width / (width - spareX); c.drawRect(-ox * k, height - s, (width - ox) * k, height.toFloat(), paint) }
-        if (spareY < 0) { val k = height / (height - spareY); c.drawRect(width - s, -oy * k, width.toFloat(), (height - oy) * k, paint) }
+        val end = height.toFloat()
+        val side = width.toFloat()
+        if (spareX < 0) scrollBar(c, RectF(0f, end - pad + dp, if (spareY < 0) side - pad else side, end), -ox, width - spareX, true)
+        if (spareY < 0) scrollBar(c, RectF(side - pad + dp, 0f, side, if (spareX < 0) end - pad else end), -oy, height - spareY, false)
+    }
+
+    /** A slim Windows 3.1 scroll bar: a grey channel with a raised slider showing how much is in sight. */
+    private fun scrollBar(c: Canvas, bar: RectF, from: Float, whole: Float, across: Boolean) {
+        paint.color = Color.BLACK
+        c.drawRect(bar, paint)
+        val line = max(1f, floor(dp / 2))
+        bar.inset(line, line)
+        paint.color = if (pal.mono) Color.WHITE else pal.dark
+        c.drawRect(bar, paint)
+        val size = if (across) width else height
+        val length = if (across) bar.width() else bar.height()
+        val a = from / whole * length
+        val z = a + size / whole * length
+        if (across) box.set(bar.left + a, bar.top, bar.left + z, bar.bottom) else box.set(bar.left, bar.top + a, bar.right, bar.top + z)
+        paint.color = Color.BLACK
+        c.drawRect(box, paint)
+        box.inset(if (across) line else 0f, if (across) 0f else line)
+        Art.bevel(c, box.left, box.top, box.right, box.bottom, max(1f, floor(1.5f * dp)), if (pal.mono) Color.BLACK else Color.WHITE, if (pal.mono) Color.BLACK else pal.dark)
+        box.inset(max(1f, floor(1.5f * dp)), max(1f, floor(1.5f * dp)))
+        paint.color = if (pal.mono) Color.BLACK else pal.face
+        c.drawRect(box, paint)
     }
 
     /* ---------- Touch ---------- */
@@ -211,7 +274,7 @@ class BoardView(context: Context, private val set: Settings, private val pal: Pa
     private var speed: VelocityTracker? = null
 
     private fun squareAt(x: Float, y: Float): Int {
-        if (game.over || x < pad || y < pad || x >= width - pad || y >= height - pad) return -1
+        if (game.over || !sight.contains(x, y)) return -1
         return square(floor((x - (pad + ox).roundToInt()) / cell).toInt(), floor((y - (pad + oy).roundToInt()) / cell).toInt())
     }
 

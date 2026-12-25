@@ -57,6 +57,10 @@ class Game private constructor(val field: Field, private val mine: BooleanArray)
     fun number(i: Int) = count[i]
     fun isMine(i: Int) = mine[i]
     fun wentOff(i: Int) = i in hit
+    /** The mines that were set off. */
+    val detonated: Collection<Int> get() = hit
+    /** Flags on squares that turned out to have no mine. */
+    val wrongFlags get() = if (status == Status.LOST) view.indices.count { view[it] == Cell.FLAG && !mine[it] } else 0
 
     /** Goes below zero when there are more flags than mines, as the original did. */
     val minesLeft get() = field.mines - view.count { it == Cell.FLAG }

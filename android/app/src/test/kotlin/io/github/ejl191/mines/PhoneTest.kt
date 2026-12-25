@@ -83,6 +83,12 @@ class PhoneTest {
     private val inDialog get() = dialog.window!!.decorView
     private fun time() = (named("${a.seconds()} seconds") as Led).value
 
+    /** Let time pass while drawing, since glides move as the field is drawn. */
+    private fun frames(ms: Int) {
+        val b = Bitmap.createBitmap(screen.width, screen.height, Bitmap.Config.ARGB_8888)
+        repeat(ms / 16) { idle(16); screen.draw(Canvas(b)) }
+    }
+
     private fun shot(name: String, v: View = screen) {
         val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
         v.draw(Canvas(b))
@@ -295,6 +301,57 @@ class PhoneTest {
         tap(27); if (!g.over) tap((0 until g.size).first(g::isMine))
         shot("sidelost")
         menu("Game", "Custom..."); shot("sidecustom", inDialog)
+    }
+
+    /** A player's board: a 4 at the edge of the screen looked wrong, because three of its mines were out of sight. */
+    @Test @Config(qualifiers = "w446dp-h992dp-port-387dpi") fun `a field that runs off the screen says so, and shows what went off`() {
+        val field = Game.of(
+            ".*........*.....",
+            ".........*.**.*.",
+            ".*..*...***...*.",
+            ".....*.....*..*.",
+            "................",
+            "***.........*..*",
+            "....*...........",
+            "..*..*......*...",
+            ".....*.........*",
+            "........*.......",
+            "..........*.....",
+            "............*...",
+            "........*...**..",
+            "*......*..*.*...",
+            ".............*..",
+            "....*...*.*.....",
+        )
+        fun at(row: Int, col: Int) = (row - 1) * 16 + col - 1
+        // The squares the player had flagged, the last of them wrongly, then some of those they had opened.
+        val wrong = at(2, 14)
+        val flags = listOf(at(2, 12), at(2, 13), at(3, 5), at(3, 9), at(3, 10), at(3, 11), at(4, 6), at(4, 12), at(6, 13), at(8, 13), wrong)
+        flags.forEach { field.mark(it, true) }
+        for (i in listOf(at(1, 5), at(5, 8), at(1, 13), at(1, 14), at(3, 12), at(3, 13), at(3, 14), at(4, 13), at(4, 14))) field.dig(i)
+        assertEquals(29, field.minesLeft)
+        assertEquals(4, field.number(at(3, 14)))
+        assertEquals(3, field.neighbours(at(3, 14)).count { field.isMine(it) && it % 16 == 14 })
+        Settings(prefs).run { level = Level.INTERMEDIATE; saveGame(field, 38_000) }
+        open()
+        assertEquals(field.save(), g.save())
+
+        // Squares are cut off at both sides, not framed off.
+        shot("cut")
+        val width = board.width.toFloat()
+        val across = (1..16).map { board.middle(at(8, it)).first }
+        val cell = across[1] - across[0]
+        assertTrue("a square is cut by the right edge", across.any { it - cell * .3f < width && it + cell * .3f > width })
+        assertTrue("a square is cut by the left edge", across.any { it - cell * .3f < 0 && it + cell * .3f > 0 })
+
+        tap(at(1, 14))
+        assertEquals(Status.LOST, g.status)
+        assertEquals(listOf(at(2, 15)), g.detonated.toList())
+        assertTrue("it was out of sight", board.middle(at(2, 15)).first > width - cell / 2)
+        frames(600)
+        assertTrue("the mine that went off is in sight", board.middle(at(2, 15)).first < width - cell / 2)
+        named("Boom!\n1 wrong flag")
+        shot("bang")
     }
 
     @Test @Config(qualifiers = "w320dp-h533dp-port-xhdpi", sdk = [26]) fun `a small old phone`() {
