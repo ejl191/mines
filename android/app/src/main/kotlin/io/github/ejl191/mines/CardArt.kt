@@ -195,6 +195,12 @@ object Pips {
     const val FIGURE_W = 33
     const val FIGURE_H = 38
     fun figure(rank: Int) = FIGURES.getValue(rank)
+    /** The king looking left (-1), ahead (0) or right (1). */
+    fun king(way: Int) = figure(13).mapIndexed { n, row ->
+        if (n !in 14..15 || way == 0) row
+        else String(CharArray(row.length) { x -> if (x - way in EYES) 'K' else if (x in EYES) 'P' else row[x] })
+    }
+    private val EYES = setOf(10, 11, 21, 22)
 
     fun ink(s: Suit): (Char) -> Int? {
         val (one, two, hair) = when (s) {

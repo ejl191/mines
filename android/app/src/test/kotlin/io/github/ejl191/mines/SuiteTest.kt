@@ -18,13 +18,13 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-private const val SIDE = "w866dp-h411dp-land-420dpi"
-private const val SMALL = "w320dp-h533dp-port-xhdpi"
-private const val TABLET = "w800dp-h1200dp-port-xhdpi"
-private fun prefs(name: String) = RuntimeEnvironment.getApplication().getSharedPreferences(name, Context.MODE_PRIVATE)
+internal const val SIDE = "w866dp-h411dp-land-420dpi"
+internal const val SMALL = "w320dp-h533dp-port-xhdpi"
+internal const val TABLET = "w800dp-h1200dp-port-xhdpi"
+internal fun prefs(name: String) = RuntimeEnvironment.getApplication().getSharedPreferences(name, Context.MODE_PRIVATE)
 
 /** Everything that can be tapped is on the screen. */
-private fun fits(v: View, screen: View) {
+internal fun fits(v: View, screen: View) {
     val at = IntArray(2).also(v::getLocationInWindow)
     assertTrue("$v at ${at.toList()}", at[0] >= 0 && at[1] >= 0 && at[0] + v.width <= screen.width && at[1] + v.height <= screen.height)
 }
@@ -56,13 +56,18 @@ class GamesTest : ScreenTest<MainActivity>() {
     @Test fun `every game opens from the window and from the app icon`() {
         check("games")
         val m = a.getSystemService(ShortcutManager::class.java)
-        assertEquals(Program.entries.map { it.label }, m.dynamicShortcuts.sortedBy { it.rank }.map { it.shortLabel.toString() })
+        assertEquals(Program.entries.map { it.label }.take(m.maxShortcutCountPerActivity), m.dynamicShortcuts.sortedBy { it.rank }.map { it.shortLabel.toString() })
+        // The games played last come first in the list that the app's icon opens.
+        c.pause().resume(); assertEquals("Black Jack", m.dynamicShortcuts.minBy { it.rank }.shortLabel.toString())
+        press("File"); shot("gamesmenu", popup.contentView); popup.dismiss()
         menu("File", "Hearts"); assertEquals(HeartsActivity::class.java.name, shadowOf(a).nextStartedActivity.component!!.className)
         menu("Help", "About these games..."); shot("gamesabout", inDialog); press("OK", inDialog)
         menu("File", "Exit"); assertTrue(a.isFinishing)
     }
     @Test @Config(qualifiers = SIDE) fun `lying down`() = check("gamesside")
     @Test @Config(qualifiers = SMALL, sdk = [26]) fun `on a small old phone`() = check("gamessmall")
+    @Test @Config(qualifiers = "w533dp-h320dp-land-xhdpi") fun `on a small phone lying down`() = check("gamessmallside")
+    @Test @Config(qualifiers = "w360dp-h640dp-port-xxhdpi") fun `on a common older phone`() = check("games360")
 }
 
 abstract class TableTest<A : CardActivity> : ScreenTest<A>() {
@@ -84,7 +89,7 @@ abstract class TableTest<A : CardActivity> : ScreenTest<A>() {
 }
 
 /** Enough of every card in a row shows to read what it is. */
-private fun TableTest<*>.readable(pile: Int) {
+internal fun TableTest<*>.readable(pile: Int) {
     val row = board().spots.filter { it.pile == pile && it.card.up }
     for ((x, y) in row.zipWithNext()) assertTrue("${y.y - x.y} of ${board().art.peek}", y.y - x.y > board().art.peek * .85f)
 }

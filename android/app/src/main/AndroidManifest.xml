@@ -30,6 +30,16 @@
             android:exported="false"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|fontScale|locale|layoutDirection" />
         <activity
+            android:name=".FreeCellActivity"
+            android:label="@string/freecell"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|fontScale|locale|layoutDirection" />
+        <activity
+            android:name=".ReversiActivity"
+            android:label="@string/reversi"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|fontScale|locale|layoutDirection" />
+        <activity
             android:name=".SpiderActivity"
             android:label="@string/spider"
             android:exported="false"

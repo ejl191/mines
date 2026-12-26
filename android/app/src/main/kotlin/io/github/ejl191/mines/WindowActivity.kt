@@ -35,6 +35,9 @@ class Item(val text: String, val on: (() -> Boolean)? = null, val can: () -> Boo
 /** A word on the menu bar: a menu, or something that happens at once. */
 class Bar(val name: String, val items: List<Item?>? = null, val run: () -> Unit = {})
 
+/** Seconds as minutes and seconds. */
+fun clock(s: Int) = "${s / 60}:${"%02d".format(s % 60)}"
+
 /** What every window has: the desktop behind it, title bar, menus and dialogs. */
 abstract class WindowActivity : Activity() {
     protected lateinit var k: Kit
@@ -94,6 +97,9 @@ abstract class WindowActivity : Activity() {
         @Suppress("DEPRECATION") val v = getSystemService(VIBRATOR_SERVICE) as? Vibrator ?: return
         if (v.hasVibrator()) v.vibrate(VibrationEffect.createWaveform(pattern, -1))
     }
+
+    /** Do something slow off the screen's thread, then come back with how it went, unless the window has closed. */
+    protected fun <T> aside(work: () -> T, then: (Result<T>) -> Unit) = Thread { val r = runCatching(work); later.post { then(r) } }.start()
 
     /* ---------- Menus ---------- */
 

@@ -45,7 +45,7 @@ class BlackJackActivity : CardActivity(R.string.black_jack, "blackjack", false),
         val low = k.row().apply { addView(deal, share()); plays.values.forEach { addView(it, share()) } }
         for (r in listOf(top, low)) foot.addView(r, LinearLayout.LayoutParams(MATCH, MATCH, 1f).apply { setMargins(0, k.dp(2), 0, k.dp(2)) })
         foot.setPadding(k.dp(4), k.dp(2), k.dp(4), k.dp(2))
-        open(table, Bar("Game", gameMenu), Bar("Advice", adviceMenu), Bar("Phone", listOf(bigPrint, Item("Card back...") { showDeck() })), Bar("Help", helpMenu))
+        open(table, Bar("Game", gameMenu), Bar("Advice", adviceMenu), Bar("Phone", listOf(Item("Statistics...") { showStatistics() }, null, bigPrint, Item("Card back...") { showDeck() })), Bar("Help", helpMenu))
         refresh()
     }
     override fun save() = put { putString("game", game.save()) }
@@ -54,6 +54,25 @@ class BlackJackActivity : CardActivity(R.string.black_jack, "blackjack", false),
 
     private val settle = Runnable { refresh(); if (free) landed() }
     override fun syncClock() { later.removeCallbacks(settle); if (free) later.postDelayed(settle, max(50, table.restsAt - android.os.SystemClock.uptimeMillis() + 20)) }
+    /** The player did something, which may have ended the round. */
+    private fun played() {
+        if (game.phase == BlackJack.Phase.PAID) put {
+            fun count(vararg r: BlackJack.Result) = game.hands.count { it.result in r }
+            add("hands", n = game.hands.size)
+            add("wins", n = count(BlackJack.Result.WIN, BlackJack.Result.BLACKJACK))
+            add("losses", n = count(BlackJack.Result.LOSE, BlackJack.Result.BUST))
+            add("draws", n = count(BlackJack.Result.PUSH))
+            add("naturals", n = count(BlackJack.Result.BLACKJACK))
+            most("round", n = game.change); most("money", n = game.money)
+            if (game.money >= LIMIT) add("shown") else if (game.money < BlackJack.MIN_BET) add("broke")
+        }
+        moved()
+    }
+    private fun showStatistics() = showStatistics(listOf(
+        line("Hands played", "hands"), wins, losses, line("Pushes", "draws"), rate, line("Black jacks", "naturals"),
+        lineIfAny("Best round", "round") { "+\$$it" }, lineIfAny("Most money", "money") { "\$$it" },
+        line("Times you reached \$$LIMIT", "shown"), line("Times you went broke", "broke"),
+    ), note = null)
     private fun moved() { table.arrange(220); refresh(); save(); syncClock() }
 
     private fun bet(by: Int) { game.bet += by; if (game.bet > game.money) game.bet = max(BlackJack.MIN_BET, game.money); refresh(); save() }
@@ -61,16 +80,16 @@ class BlackJackActivity : CardActivity(R.string.black_jack, "blackjack", false),
         if (!game.canDeal()) return
         table.clear()
         game.deal()
-        moved()
+        played()
     }
     private fun choose(a: Play) {
         if (table.moving || !game.can(a)) return
         val best = game.advice()
-        if (help == 0 || a == best) { game.act(a); moved(); return }
+        if (help == 0 || a == best) { game.act(a); played(); return }
         // Going back does neither.
         var then: Play? = null
         show("A word of advice", words(reason(best)), k.button("Take it") {} to { then = best; true }, k.button("${a.label} anyway") {} to { then = a; true },
-            closed = { then?.let { game.act(it); moved() } })
+            closed = { then?.let { game.act(it); played() } })
     }
     private fun reason(best: Play): String {
         val h = game.hand
@@ -84,7 +103,7 @@ class BlackJackActivity : CardActivity(R.string.black_jack, "blackjack", false),
         if (table.moving) { syncClock(); return }
         if (game.phase == BlackJack.Phase.INSURE) {
             ask("Insurance", "The dealer shows an ace. Bet \$${game.bet / 2} that the hidden card makes a black jack? It pays 2 to 1." + if (help > 0) "\n\nBasic strategy never takes insurance." else "",
-                onNo = { game.insure(false); moved() }) { game.insure(true); moved() }
+                onNo = { game.insure(false); played() }) { game.insure(true); played() }
         } else if (game.phase == BlackJack.Phase.PAID) {
             if (game.money < BlackJack.MIN_BET) shown("You are out of money, and the pit boss shows you to the door.")
             else if (game.money >= LIMIT) shown("You have \$${game.money}. The pit boss has seen enough, and asks you to take your winnings elsewhere. Well played!")

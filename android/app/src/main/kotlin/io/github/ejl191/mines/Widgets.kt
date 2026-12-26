@@ -133,7 +133,12 @@ class Kit(val context: Context, val pal: Palette) {
 
 /** Control box, title and minimize button. */
 @SuppressLint("ViewConstructor")
-class TitleBar(k: Kit, name: String, onControl: (View) -> Unit, onMinimize: () -> Unit) : LinearLayout(k.context) {
+class TitleBar(private val k: Kit, name: String, onControl: (View) -> Unit, onMinimize: () -> Unit) : LinearLayout(k.context) {
+    private val label = k.text(name, 17f).apply { gravity = Gravity.CENTER; setTextColor(Color.WHITE); maxLines = 1 }
+    var name: String
+        get() = label.text.toString()
+        set(v) { label.text = v }
+
     init {
         setBackgroundColor(k.pal.title)
         fun box(mark: Drawable, describe: String, back: Drawable, act: (View) -> Unit) = ImageView(context).apply {
@@ -145,9 +150,12 @@ class TitleBar(k: Kit, name: String, onControl: (View) -> Unit, onMinimize: () -
         }
         addView(box(k.controlBox, "Window menu", ColorDrawable(k.pal.face), onControl), k.dp(44), MATCH)
         addView(View(context).apply { setBackgroundColor(Color.BLACK) }, k.line, MATCH)
-        addView(k.text(name, 17f).apply { gravity = Gravity.CENTER; setTextColor(Color.WHITE); maxLines = 1 }, LayoutParams(0, MATCH, 1f))
+        addView(label, LayoutParams(0, MATCH, 1f))
         addView(box(k.downArrow, "Minimize", k.raised()) { onMinimize() }, k.dp(44), MATCH)
     }
+
+    /** Blink three times, to warn of something. */
+    fun flash() { for (n in 0..5) postDelayed({ label.setBackgroundColor(if (n % 2 == 0) k.pal.dark else k.pal.title) }, 180L * n) }
 }
 
 /** A red three-digit counter. */

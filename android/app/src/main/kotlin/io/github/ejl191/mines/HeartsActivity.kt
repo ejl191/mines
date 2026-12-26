@@ -34,7 +34,7 @@ class HeartsActivity : CardActivity(R.string.hearts, "hearts", false), HeartsSta
         go = k.button("Pass Left", 18f) { press() }.apply { setPadding(k.dp(18), 0, k.dp(18), 0) }
         status = footText().apply { gravity = Gravity.CENTER; maxLines = 2; accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         val content = FrameLayout(this).apply { addView(table); addView(go, FrameLayout.LayoutParams(WRAP, k.dp(54), Gravity.CENTER)) }
-        open(content, Bar("Game", gameMenu), Bar("Phone", listOf(bigPrint, Item("Card back...") { showDeck() })), Bar("Help", helpMenu))
+        open(content, Bar("Game", gameMenu), Bar("Phone", listOf(Item("Statistics...") { showStatistics() }, null, bigPrint, Item("Card back...") { showDeck() })), Bar("Help", helpMenu))
         refresh()
         if (!p.contains("name.0")) later.post { showWelcome() }
     }
@@ -67,10 +67,21 @@ class HeartsActivity : CardActivity(R.string.hearts, "hearts", false), HeartsSta
     private fun finishTrick() {
         table.sweeping = false
         game.take()
+        if (game.phase == Hearts.Phase.HAND_OVER || game.phase == Hearts.Phase.GAME_OVER) finished()
         table.arrange(ms(200))
         refresh(); save()
         wait(250)
     }
+
+    private fun finished() {
+        if (game.shooter == 0) put { add("moons") }
+        if (game.phase == Hearts.Phase.GAME_OVER) record(0 in game.winners) { least("low", n = game.totals[0]); add("points", n = game.totals[0]) }
+    }
+    private fun showStatistics() = showStatistics(listOf(
+        Line("Games finished") { "${got("wins", it) + got("losses", it)}" }, wins, rate,
+        lineIfAny("Lowest score", "low"), Line("Average score", "points") { (got("wins", it) + got("losses", it)).let { n -> if (n == 0) "-" else "${(got("points", it) + n / 2) / n}" } },
+        line("Times you shot the moon", "moons"), Line("Most wins in a row", "bestRun", "losses", "worstRun") { "${got("bestRun", it)}" }, streaks.last(),
+    ), note = "Only games played to the end count. A shared win is a win.")
 
     /** A card in the person's hand was tapped. */
     override fun chose(c: Card) {

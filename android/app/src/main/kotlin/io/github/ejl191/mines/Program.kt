@@ -11,7 +11,9 @@ enum class Program(val label: String, val screen: Class<out WindowActivity>) {
     SOLITAIRE("Solitaire", SolitaireActivity::class.java),
     MINESWEEPER("Minesweeper", MinesActivity::class.java),
     HEARTS("Hearts", HeartsActivity::class.java),
+    FREECELL("FreeCell", FreeCellActivity::class.java),
     SPIDER("Spider", SpiderActivity::class.java),
+    REVERSI("Reversi", ReversiActivity::class.java),
     BLACK_JACK("Black Jack", BlackJackActivity::class.java);
 
     /** A 32 x 32 picture, as near to [size] as whole pixels allow, in the middle of that square. */
@@ -45,6 +47,22 @@ enum class Program(val label: String, val screen: Class<out WindowActivity>) {
                 stamp(legs.map { r -> r.flatMap { listOf(it, it) }.joinToString("") }, 6 * s, 7 * s, s, black)
                 for (n in 0..1) box(13 + n * 4, 11, 15 + n * 4, 13, red)
                 stamp(Pips.SMALL.getValue(Suit.SPADES), 13 * s, 21 * s, s, black)
+            }
+            FREECELL -> {
+                for (n in 0..3) card(n * 8, 0, 8, 10, if (n == 1) 0xFFFFFFFF.toInt() else 0xFF008000.toInt())
+                box(10, 3, 14, 7, red)
+                card(5, 8, 22, 24)
+                stamp(Pips.king(0).take(20).map { it.drop(6).dropLast(6) }, 5 * s + s / 2, 10 * s, s, ink = Pips.ink(Suit.DIAMONDS))
+            }
+            REVERSI -> {
+                box(1, 1, 31, 31, black)
+                for (y in 0..1) for (x in 0..1) {
+                    val l = 2 + x * 14 + x; val t = 2 + y * 14 + y
+                    box(l, t, l + 13, t + 13, 0xFFC0C0C0.toInt())
+                    val ink = if (x == y) red else 0xFF0000FF.toInt()
+                    for ((n, row) in listOf("..KKKKK..", ".KXXXXXK.", "KXWWXXXXK", "KXWXXXXXK", "KXXXXXXXK", "KXXXXXXXK", "KXXXXXXXK", ".KXXXXXK.", "..KKKKK..").withIndex())
+                        for ((i, ch) in row.withIndex()) if (ch != '.') box(l + 2 + i, t + 2 + n, l + 3 + i, t + 3 + n, when (ch) { 'K' -> black; 'W' -> Color.WHITE; else -> ink })
+                }
             }
             BLACK_JACK -> {
                 card(1, 1, 19, 26); rank(1, 4, 4, black); stamp(Pips.SMALL.getValue(Suit.SPADES), 4 * s, 16 * s, s, black)

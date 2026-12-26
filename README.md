@@ -1,11 +1,13 @@
 # Mines and the other classic games
 
-Windows 3.1 style games made for phones: Minesweeper, Solitaire, Hearts, Spider and Black Jack.
+Windows 3.1 style games made for phones: Minesweeper, Solitaire, Hearts, FreeCell, Spider, Reversi and Black Jack.
 
 - **`android/`** is the native Android app, in Kotlin with nothing outside Android itself. It needs Android 8 or later and has no internet permission.
 - **The rest of this folder** is an earlier web version of Minesweeper alone, in plain HTML, CSS and JavaScript.
 
-The app opens on a Games window. Hold its icon on the home screen to go straight to a game. Every game is saved after each move, and clocks stop while you are away.
+The app opens on a Games window. Hold a game's icon there to give it one of its own on the home screen, or hold the app's icon for the games played last. Every game is saved after each move, and clocks stop while you are away.
+
+**Save a backup**, in the File menu, puts best times, statistics, settings and games in progress in a text file wherever you choose, and **Restore a backup** brings them back, on another phone too.
 
 ## The games
 
@@ -14,7 +16,9 @@ The app opens on a Games window. Hold its icon on the home screen to go straight
 | Minesweeper | Windows 3.1 | Beginner, Intermediate, Expert, Custom, Marks (?), Color, Sound, Best times |
 | Solitaire | Windows 3.x to XP | Draw One or Three; Standard, Vegas or no scoring; timed game; outline dragging; keep score; undo; 12 card backs, 3 of which move; bouncing cards |
 | Hearts | Windows for Workgroups to XP | Three computer players, passing left, right, across and none, shooting the moon, score sheet, names and speed |
+| FreeCell | Windows 95 to XP | The same numbered deals, 1 to 1,000,000; cards that go home by themselves, moving several cards at once, statistics |
 | Spider | Windows XP | One, two or four suits, hints, undo, restart, save and open, statistics, fireworks |
+| Reversi | Windows 1 to 3.0 | Four skill levels, hints, passing |
 | Black Jack | Windows Entertainment Pack | Bets of $10 to $500, casino rules, insurance, splitting, basic strategy and card counting advice, a pit boss |
 
 The rules, scoring and menus follow the originals. All the pictures are drawn for this app; none of Microsoft's art or sound is used.
@@ -26,10 +30,12 @@ The rules, scoring and menus follow the originals. All the pictures are drawn fo
 | Minesweeper | Tap to open and hold to flag, or swap them with Dig / Flag. Tap a number to open round it. Drag and pinch a big field. |
 | Solitaire | Drag cards, tap the deck, tap a back to turn it over, double tap to send a card to its suit, hold the table to send them all |
 | Hearts | Tap a card, or slide along your hand and let go |
+| FreeCell | Drag cards, or tap one and then where it goes; double tap to send a card to a free cell; hold a covered card to see it |
 | Spider | Drag cards, tap the deck to deal, tap the score or Hint for a move |
+| Reversi | Tap a square with a cross |
 | Black Jack | Buttons under the table |
 
-Card games can use large print cards, from the Phone menu.
+Card games can use large print cards, from the Phone menu. Statistics are there too, unless the original had them in its Game menu.
 
 ## Building
 
@@ -45,10 +51,12 @@ The touch tests save a picture of each screen in `android/build/shots`.
 
 | File | What is in it |
 | --- | --- |
-| `Game.kt`, `Solitaire.kt`, `Hearts.kt`, `Spider.kt`, `BlackJack.kt`, `Cards.kt` | The rules, with no Android in them |
+| `Game.kt`, `Solitaire.kt`, `Hearts.kt`, `FreeCell.kt`, `Spider.kt`, `Reversi.kt`, `BlackJack.kt`, `Cards.kt` | The rules, with no Android in them |
 | `MinesActivity.kt`, `SolitaireActivity.kt` and so on | Each game on screen: table, menus, dialogs and saving |
 | `MainActivity.kt`, `Program.kt` | The Games window and its icons |
 | `WindowActivity.kt`, `Widgets.kt` | Title bars, menus, dialogs, counters and window layout |
+| `TableActivity.kt` | What the games on a table share: window, saving and statistics |
+| `Backup.kt` | Backups, as text with a checksum |
 | `CardActivity.kt`, `Stage.kt` | What the card games share: moving cards, dragging and dropping |
 | `CardArt.kt`, `Art.kt` | Pixel art |
 | `BoardView.kt` | The minefield: drawing, zoom, panning and touch |

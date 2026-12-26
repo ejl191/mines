@@ -34,13 +34,14 @@ class SolitaireActivity : CardActivity(R.string.solitaire, "solitaire", true), S
         undo = footButton("Undo") { undo() }
         status = footText()
         foot.visibility = if (statusBar) View.VISIBLE else View.GONE
-        open(table, Bar("Game", gameMenu), Bar("Phone", listOf(bigPrint)), Bar("Help", helpMenu))
+        open(table, Bar("Game", gameMenu), Bar("Phone", listOf(Item("Statistics...") { showStatistics() }, null, bigPrint)), Bar("Help", helpMenu))
         refresh()
     }
     override fun save() = put { putString("game", game.save()) }
 
     private fun deal() {
         table.stopShow()
+        if (game.started && !game.won) record(false, kind)
         val bank = if (keep && game.scoring == Scoring.VEGAS && scoring == Scoring.VEGAS) game.score else 0
         game = Solitaire.deal(three, scoring, timed, bank)
         table.dealt()
@@ -53,11 +54,19 @@ class SolitaireActivity : CardActivity(R.string.solitaire, "solitaire", true), S
         table.arrange()
         refresh()
         save()
-        if (game.won) later.postDelayed({ if (game.won) table.startShow() }, 250)
+        if (!game.won) return
+        record(true, kind) { least("quick", kind, game.seconds); if (game.scoring == Scoring.STANDARD) most("high", kind, game.score) }
+        later.postDelayed({ if (game.won) table.startShow() }, 250)
     }
     override fun showOver() {
         if (!isFinishing) ask("Solitaire", if (game.bonus > 0) "Bonus: ${game.bonus}\n\nDeal again?" else "Deal again?") { deal() }
     }
+
+    private val kind get() = if (game.three) "3" else "1"
+    private fun showStatistics() = showStatistics(
+        listOf(wins, losses, rate, lineIfAny("High score", "high"), lineIfAny("Quickest win", "quick", ::clock)) + streaks,
+        listOf("1" to "Draw One", "3" to "Draw Three"), "$GIVEN_UP High scores are from Standard scoring.",
+    )
 
     private fun refresh() {
         undo.isEnabled = game.canUndo

@@ -144,16 +144,23 @@ abstract class PileStage(k: Kit, look: Look) : Stage(k, look) {
     protected open fun hold() = Unit
     /** A touch that something else wants, such as one that ends the winning display. */
     protected open fun intercept(e: MotionEvent) = false
+    /** Cards were let go on a pile that will not take them. */
+    protected open fun refused(from: Int, count: Int, to: Int) = Unit
+    /** Whether holding a finger on a covered card shows the whole of it. */
+    protected open val peeks = false
+    private var peek: Spot? = null
+    /** Whether the empty table below a column counts as the column. */
+    protected open val deep = false
     var outline = false
 
-    protected fun fan(pile: Int, top: Float, room: Float, down: Float, out: MutableList<Spot>, x: Float, wait: (Int) -> Long = { 0 }, from: Pair<Float, Float>? = null) {
+    protected fun fan(pile: Int, top: Float, room: Float, down: Float, out: MutableList<Spot>, x: Float, wait: (Int) -> Long = { 0 }, from: Pair<Float, Float>? = null, most: Float = art.show.toFloat()) {
         val p = piles[pile]
         // Show plenty of each card where there is room. Where there is not, the backs close up first.
         val ups = p.dropLast(1).count { it.up }
         val backs = max(0, p.size - 1 - ups)
         val free = max(0f, room - art.h)
         val back = ((free - ups * art.peek) / max(1, backs)).coerceIn(k.line.toFloat(), down)
-        val up = ((free - backs * back) / max(1, ups)).coerceIn(0f, art.show.toFloat())
+        val up = ((free - backs * back) / max(1, ups)).coerceIn(0f, most)
         var y = top
         p.forEachIndexed { n, card ->
             out += Spot(card, x, y, pile, n, wait(n), from?.first ?: Float.NaN, from?.second ?: Float.NaN)
@@ -180,14 +187,18 @@ abstract class PileStage(k: Kit, look: Look) : Stage(k, look) {
     private var target = -1
     private var tapAt = 0L
     private var tapPile = -1
-    private val holding = Runnable { pile = -1; if (!dragging) hold() }
+    private val holding = Runnable {
+        if (index >= 0) { peek = spots.firstOrNull { it.pile == pile && it.index == index }; count = 0; invalidate() } else if (!dragging) hold()
+        pile = -1
+    }
 
     override fun carried(id: Int) = dragging && !outline && id in carriedIds
 
     /** What is under a finger. */
     private fun find(x: Float, y: Float) {
         val hit = spots.lastOrNull { x >= it.x && x < it.x + art.w && y >= it.y && y < it.y + art.h }
-        pile = hit?.pile ?: piles.indices.firstOrNull { p -> piles[p].isEmpty() && corner(p).let { (l, t) -> x >= l && x < l + art.w && y >= t && y < t + art.h } } ?: -1
+        pile = hit?.pile ?: piles.indices.firstOrNull { p -> piles[p].isEmpty() && corner(p).let { (l, t) -> x >= l && x < l + art.w && y >= t && y < t + art.h } }
+            ?: columns.firstOrNull { p -> deep && corner(p).let { (l, t) -> x >= l && x < l + art.w && y >= t } } ?: -1
         index = hit?.index ?: -1
         count = if (hit == null) 0 else lift(pile, index)
         if (hit != null && count == 0 && pile in columns && piles[pile][index].up) {
@@ -200,11 +211,13 @@ abstract class PileStage(k: Kit, look: Look) : Stage(k, look) {
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
         if (intercept(e)) return true
+        if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) unpeek()
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 downX = e.x; downY = e.y; dragging = false
                 find(e.x, e.y)
-                if (index < 0) postDelayed(holding, ViewConfiguration.getLongPressTimeout().toLong())
+                val covered = index >= 0 && pile in columns && index < piles[pile].lastIndex && piles[pile][index].up
+                if (index < 0 || (peeks && covered)) postDelayed(holding, ViewConfiguration.getLongPressTimeout().toLong())
             }
             MotionEvent.ACTION_MOVE -> {
                 if (!dragging && hypot(e.x - downX, e.y - downY) > slop) {
@@ -217,8 +230,10 @@ abstract class PileStage(k: Kit, look: Look) : Stage(k, look) {
                 removeCallbacks(holding)
                 if (dragging) {
                     val to = aim()
+                    val near = if (to < 0) aim { it != pile } else -1
                     if (to >= 0) drop(pile, count, to) else arrange()
                     letGo()
+                    if (near >= 0) refused(pile, count, near)
                 } else if (pile >= 0) {
                     val again = pile == tapPile && e.eventTime - tapAt < ViewConfiguration.getDoubleTapTimeout()
                     tapPile = if (again) -1 else pile; tapAt = e.eventTime
@@ -229,13 +244,14 @@ abstract class PileStage(k: Kit, look: Look) : Stage(k, look) {
         }
         return true
     }
+    private fun unpeek() { if (peek != null) { peek = null; invalidate() } }
     private fun letGo() { dragging = false; carryX = 0f; carryY = 0f; target = -1; invalidate() }
 
     /** The allowed pile that the dragged card covers most, or -1. */
-    private fun aim(): Int {
+    private fun aim(takes: (Int) -> Boolean = { fits(pile, count, it) }): Int {
         val (x, y) = restingAt(piles[pile][piles[pile].size - count].id)
         val held = RectF(x + carryX, y + carryY, x + carryX + art.w, y + carryY + art.h)
-        return piles.indices.filter { fits(pile, count, it) }.map { p ->
+        return piles.indices.filter(takes).map { p ->
             val (l, t) = corner(p)
             val r = RectF(l, t, l + art.w, if (p in columns) height.toFloat() else t + art.h)
             p to if (r.intersect(held)) r.width() * r.height() else 0f
@@ -243,6 +259,7 @@ abstract class PileStage(k: Kit, look: Look) : Stage(k, look) {
     }
 
     override fun drawCarried(c: Canvas) {
+        peek?.let { c.card(it.card, it.x, it.y) }
         if (!dragging) return
         val held = spots.filter { it.card.id in carriedIds }
         if (outline) {

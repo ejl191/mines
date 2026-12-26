@@ -7,10 +7,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.os.Bundle
 import android.os.SystemClock
-import android.view.Gravity
 import android.view.MotionEvent
-import android.widget.TableLayout
-import android.widget.TableRow
 import android.widget.TextView
 import kotlin.math.cos
 import kotlin.math.max
@@ -51,7 +48,7 @@ class SpiderActivity : CardActivity(R.string.spider, "spider", true), SpiderStag
         save()
         if (game.won && !p.getBoolean("counted", false)) {
             put { putBoolean("counted", true) }
-            record(true)
+            record(true, kind) { most("high", kind, game.score) }
             table.celebrate()
         }
     }
@@ -59,7 +56,7 @@ class SpiderActivity : CardActivity(R.string.spider, "spider", true), SpiderStag
 
     private fun fresh(g: Spider) {
         // Leaving a game that was begun counts as losing it.
-        if (game.started && !game.won) record(false)
+        if (game.started && !game.won) record(false, kind)
         game = g
         put { putBoolean("counted", false) }
         table.dealt()
@@ -76,44 +73,8 @@ class SpiderActivity : CardActivity(R.string.spider, "spider", true), SpiderStag
     }
     override fun hint() = table.showHint()
 
-    /* ---------- Statistics, kept for each difficulty ---------- */
-
-    private fun key(what: String, n: Int = game.suits) = "$what.$n"
-    private fun record(won: Boolean) = put {
-        val run = p.getInt(key("run"), 0).let { if (won) max(it, 0) + 1 else min(it, 0) - 1 }
-        putInt(key("run"), run)
-        val wins = key(if (won) "wins" else "losses"); putInt(wins, p.getInt(wins, 0) + 1)
-        val best = key(if (won) "bestRun" else "worstRun"); putInt(best, max(p.getInt(best, 0), if (won) run else -run))
-        if (won) putInt(key("high"), max(p.getInt(key("high"), 0), game.score))
-    }
-    private val levels = listOf(1 to "Easy", 2 to "Medium", 4 to "Difficult")
-    private fun showStatistics() {
-        fun fill(t: TableLayout) {
-            t.removeAllViews()
-            fun line(name: String, bold: Boolean = false, value: (Int) -> String) = t.addView(TableRow(this).apply {
-                addView(k.text(name, 14f, scaled = true).apply { setPadding(0, k.dp(7), k.dp(6), k.dp(7)) })
-                for ((n, _) in levels) addView(k.text(value(n), 14f, scaled = true, bold = bold).apply { gravity = Gravity.END; setPadding(k.dp(4), k.dp(7), k.dp(4), k.dp(7)) })
-            })
-            fun got(what: String, n: Int) = p.getInt(key(what, n), 0)
-            line("", true) { n -> levels.first { it.first == n }.second }
-            line("High score") { "${got("high", it)}" }
-            line("Wins") { "${got("wins", it)}" }
-            line("Losses") { "${got("losses", it)}" }
-            line("Win rate") { n -> (got("wins", n) + got("losses", n)).let { if (it == 0) "0%" else "${got("wins", n) * 100 / it}%" } }
-            line("Most wins in a row") { "${got("bestRun", it)}" }
-            line("Most losses in a row") { "${got("worstRun", it)}" }
-            line("Now") { n -> got("run", n).let { if (it > 0) "$it won" else if (it < 0) "${-it} lost" else "0" } }
-        }
-        val t = TableLayout(this).apply { setColumnShrinkable(0, true); setColumnStretchable(0, true); fill(this) }
-        val reset = k.button("Reset") {}
-        show("Statistics", t, ok(), reset to {
-            if (reset.text == "Really?") {
-                put { for ((n, _) in levels) for (w in listOf("high", "wins", "losses", "bestRun", "worstRun", "run")) remove(key(w, n)) }
-                fill(t); reset.text = "Reset"
-            } else reset.text = "Really?"
-            false
-        })
-    }
+    private val kind get() = "${game.suits}"
+    private fun showStatistics() = showStatistics(listOf(line("High score", "high"), wins, losses, rate) + streaks, listOf("1" to "Easy", "2" to "Medium", "4" to "Difficult"))
 
     private fun showDifficulty(first: Boolean = false) {
         var n = suits
