@@ -2,8 +2,10 @@ package io.github.ejl191.mines
 
 import android.content.SharedPreferences
 import android.os.Bundle
+import android.text.InputType
 import android.view.Gravity
 import android.view.View
+import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TableLayout
 import android.widget.TableRow
@@ -40,6 +42,36 @@ abstract class TableActivity(private val name: Int, private val key: String) : W
     protected fun footText(): TextView = k.text("", 16f).also {
         it.gravity = Gravity.END or Gravity.CENTER_VERTICAL
         foot.addView(it, LinearLayout.LayoutParams(0, MATCH, 1f).apply { rightMargin = k.dp(6) })
+    }
+
+    /** Ask who did so well. The name is offered again next time. */
+    protected fun askName(title: String, text: String, then: (String) -> Unit) {
+        val who = input(p.getString("name", null) ?: getSharedPreferences("mines", MODE_PRIVATE).getString("name", null) ?: Settings.NOBODY.name,
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS or InputType.TYPE_TEXT_VARIATION_PERSON_NAME, 24)
+        val body = k.column(words(text), who)
+        who.layoutParams = LinearLayout.LayoutParams(MATCH, k.dp(48))
+        var name = ""
+        show(title, body, ok(), closed = {
+            name = who.text.toString().trim().ifEmpty { Settings.NOBODY.name }
+            put { putString("name", name) }
+            then(name)
+        }) {
+            who.requestFocus()
+            @Suppress("DEPRECATION") window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        }
+    }
+    /** A list of the best, a row for each. [clear] forgets them all. */
+    protected fun showBest(title: String, rows: () -> List<List<String>>, clear: () -> Unit) {
+        val t = TableLayout(this).apply { setColumnShrinkable(1, true); setColumnStretchable(1, true) }
+        fun fill() {
+            t.removeAllViews()
+            for (r in rows()) t.addView(TableRow(this).apply {
+                r.forEachIndexed { n, s -> addView(k.text(s, 15f, scaled = true, bold = n != 1).apply { setPadding(0, k.dp(8), k.dp(if (n < r.lastIndex) 12 else 0), k.dp(8)); if (n > 1) gravity = Gravity.END }) }
+            })
+        }
+        fill()
+        val reset = k.button("Reset") {}
+        show(title, t, ok(), reset to { if (reset.text == "Really?") { clear(); fill(); reset.text = "Reset" } else reset.text = "Really?"; false })
     }
 
     /* ---------- Statistics, kept apart for each kind of game, such as a difficulty ---------- */

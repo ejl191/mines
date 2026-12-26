@@ -227,6 +227,8 @@ class BackupTest : ScreenTest<MainActivity>() {
     private fun fill() {
         prefs("mines").edit().putInt("best.EXPERT", 143).putString("best.EXPERT.name", "Zo\u00EB = 1\\n\n[x]").putFloat("zoom.EXPERT", 31.5f).putLong("millis", 98_765_432_101).putBoolean("marks", false).commit()
         prefs("spider").edit().putInt("wins.4", 2).commit()
+        prefs("jezzball").edit().putInt("best.0", 77).commit(); prefs("tripeaks").edit().putInt("money.all", -26).commit()
+        prefs("tetravex").edit().putInt("quick.3", 8).commit(); prefs("taipei").edit().putInt("wins.TOWER", 4).commit()
         prefs("freecell").edit().putString("game", FreeCell.deal(617).save()).commit()
     }
 

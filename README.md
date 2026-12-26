@@ -1,6 +1,6 @@
 # Mines and the other classic games
 
-Windows 3.1 style games made for phones: Minesweeper, Solitaire, Hearts, FreeCell, Spider, Reversi and Black Jack.
+Windows 3.1 style games made for phones: Minesweeper, Solitaire, Hearts, FreeCell, Spider, Reversi, Black Jack, JezzBall, TriPeaks, TetraVex and Taipei.
 
 - **`android/`** is the native Android app, in Kotlin with nothing outside Android itself. It needs Android 8 or later and has no internet permission.
 - **The rest of this folder** is an earlier web version of Minesweeper alone, in plain HTML, CSS and JavaScript.
@@ -20,8 +20,12 @@ The app opens on a Games window. Hold a game's icon there to give it one of its 
 | Spider | Windows XP | One, two or four suits, hints, undo, restart, save and open, statistics, fireworks |
 | Reversi | Windows 1 to 3.0 | Four skill levels, hints, passing |
 | Black Jack | Windows Entertainment Pack | Bets of $10 to $500, casino rules, insurance, splitting, basic strategy and card counting advice, a pit boss |
+| JezzBall | Windows Entertainment Pack 4 | One more atom and life each level, 75% to pass, bonuses over 80% and 90%, high scores |
+| TriPeaks | Windows Entertainment Pack 3 | Playing for money that carries on from deal to deal, statistics |
+| TetraVex | Windows Entertainment Pack 3 | Boards from 2 by 2 to 6 by 6, best times |
+| Taipei | Windows Entertainment Pack 1 | The turtle and three more layouts, numbered games that can all be cleared, hints, unlimited undo |
 
-The rules, scoring and menus follow the originals. All the pictures are drawn for this app; none of Microsoft's art or sound is used.
+The rules, scoring and menus follow the originals as closely as could be checked. JezzBall's points and time limits, and every Taipei layout but the turtle, are this app's own. All the pictures are drawn for this app; none of Microsoft's art or sound is used.
 
 ## Playing on a phone
 
@@ -34,6 +38,10 @@ The rules, scoring and menus follow the originals. All the pictures are drawn fo
 | Spider | Drag cards, tap the deck to deal, tap the score or Hint for a move |
 | Reversi | Tap a square with a cross |
 | Black Jack | Buttons under the table |
+| JezzBall | Swipe up, down or across where a wall should go, or tap and let the button choose |
+| TriPeaks | Tap a card or the deck |
+| TetraVex | Drag tiles, or tap one and then its place; drag an empty square to slide them all |
+| Taipei | Tap two tiles; pinch to look closer |
 
 Card games can use large print cards, from the Phone menu. Statistics are there too, unless the original had them in its Game menu.
 
@@ -51,14 +59,14 @@ The touch tests save a picture of each screen in `android/build/shots`.
 
 | File | What is in it |
 | --- | --- |
-| `Game.kt`, `Solitaire.kt`, `Hearts.kt`, `FreeCell.kt`, `Spider.kt`, `Reversi.kt`, `BlackJack.kt`, `Cards.kt` | The rules, with no Android in them |
+| `Game.kt`, `Solitaire.kt`, `Hearts.kt`, `FreeCell.kt`, `Spider.kt`, `Reversi.kt`, `BlackJack.kt`, `JezzBall.kt`, `TriPeaks.kt`, `TetraVex.kt`, `Taipei.kt`, `Cards.kt` | The rules, with no Android in them |
 | `MinesActivity.kt`, `SolitaireActivity.kt` and so on | Each game on screen: table, menus, dialogs and saving |
 | `MainActivity.kt`, `Program.kt` | The Games window and its icons |
 | `WindowActivity.kt`, `Widgets.kt` | Title bars, menus, dialogs, counters and window layout |
 | `TableActivity.kt` | What the games on a table share: window, saving and statistics |
 | `Backup.kt` | Backups, as text with a checksum |
 | `CardActivity.kt`, `Stage.kt` | What the card games share: moving cards, dragging and dropping |
-| `CardArt.kt`, `Art.kt` | Pixel art |
+| `CardArt.kt`, `TileArt.kt`, `Art.kt` | Pixel art |
 | `BoardView.kt` | The minefield: drawing, zoom, panning and touch |
 | `Settings.kt`, `Sound.kt` | What Minesweeper remembers, and the PC speaker |
 

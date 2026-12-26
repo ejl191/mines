@@ -14,7 +14,11 @@ enum class Program(val label: String, val screen: Class<out WindowActivity>) {
     FREECELL("FreeCell", FreeCellActivity::class.java),
     SPIDER("Spider", SpiderActivity::class.java),
     REVERSI("Reversi", ReversiActivity::class.java),
-    BLACK_JACK("Black Jack", BlackJackActivity::class.java);
+    BLACK_JACK("Black Jack", BlackJackActivity::class.java),
+    JEZZBALL("JezzBall", JezzActivity::class.java),
+    TRIPEAKS("TriPeaks", TriPeaksActivity::class.java),
+    TETRAVEX("TetraVex", TetraActivity::class.java),
+    TAIPEI("Taipei", TaipeiActivity::class.java);
 
     /** A 32 x 32 picture, as near to [size] as whole pixels allow, in the middle of that square. */
     fun draw(size: Int): Bitmap {
@@ -63,6 +67,38 @@ enum class Program(val label: String, val screen: Class<out WindowActivity>) {
                     for ((n, row) in listOf("..KKKKK..", ".KXXXXXK.", "KXWWXXXXK", "KXWXXXXXK", "KXXXXXXXK", "KXXXXXXXK", "KXXXXXXXK", ".KXXXXXK.", "..KKKKK..").withIndex())
                         for ((i, ch) in row.withIndex()) if (ch != '.') box(l + 2 + i, t + 2 + n, l + 3 + i, t + 3 + n, when (ch) { 'K' -> black; 'W' -> Color.WHITE; else -> ink })
                 }
+            }
+            JEZZBALL -> {
+                box(0, 2, 32, 30, black); box(1, 3, 31, 29, 0xFFC0C0C0.toInt())
+                for (x in 6..26 step 5) box(x, 3, x + 1, 29, 0xFF909090.toInt()); for (y in 8..28 step 5) box(1, y, 31, y + 1, 0xFF909090.toInt())
+                box(1, 3, 9, 29, black)
+                box(9, 21, 18, 24, 0xFF0000FF.toInt()); box(18, 21, 31, 24, red)
+                p.isAntiAlias = true
+                val r = android.graphics.RectF(14f * s, 5f * s, 27f * s, 18f * s)
+                p.color = black; drawOval(r, p); r.inset(s.toFloat(), s.toFloat())
+                p.color = Color.WHITE; drawArc(r, -45f, 180f, true, p); p.color = red; drawArc(r, 135f, 180f, true, p)
+            }
+            TRIPEAKS -> {
+                for ((x, y) in listOf(11 to 1, 5 to 7, 17 to 7)) { card(x, y, 11, 14); for (r in 2..11) for (c in 2..8) box(x + c, y + r, x + c + 1, y + r + 1, if ((r + c) % 3 == 0) Color.WHITE else 0xFF0000C0.toInt()) }
+                for ((n, suit) in listOf(Suit.HEARTS, Suit.SPADES, Suit.DIAMONDS).withIndex()) { card(n * 11 - n / 2, 15, 11, 16); stamp(Pips.SMALL.getValue(suit), (n * 11 - n / 2 + 2) * s, 20 * s, s, if (suit.red) red else black) }
+            }
+            TETRAVEX -> {
+                p.isAntiAlias = true
+                val m = 16f * s; val e = 31f * s; val o = 1f * s
+                box(0, 0, 32, 32, black)
+                for ((colour, a, b) in listOf(Triple(0xFFE02020.toInt(), o to o, e to o), Triple(0xFFFFE000.toInt(), e to o, e to e), Triple(0xFF00A000.toInt(), e to e, o to e), Triple(0xFF3050FF.toInt(), o to e, o to o))) {
+                    p.color = colour
+                    drawPath(android.graphics.Path().apply { moveTo(m, m); lineTo(a.first, a.second); lineTo(b.first, b.second); close() }, p)
+                }
+                p.color = black; p.strokeWidth = s.toFloat(); drawLine(o, o, e, e, p); drawLine(e, o, o, e, p)
+                p.isAntiAlias = false
+                stamp(Pips.RANKS[1], 13 * s, 2 * s, s, Color.WHITE); stamp(Pips.RANKS[6], 13 * s, 20 * s, s, Color.WHITE)
+                stamp(Pips.RANKS[4], 2 * s, 11 * s, s, Color.WHITE); stamp(Pips.RANKS[3], 23 * s, 11 * s, s, black)
+            }
+            TAIPEI -> {
+                box(7, 3, 29, 31, black); box(8, 4, 28, 30, 0xFF208040.toInt()); box(5, 2, 27, 29, black); box(6, 3, 26, 28, 0xFFD8D0A8.toInt())
+                box(3, 0, 25, 27, black); box(4, 1, 24, 26, 0xFFFFFBE8.toInt())
+                stamp(TileArt.DRAGON, 6 * s, 5 * s, s, red)
             }
             BLACK_JACK -> {
                 card(1, 1, 19, 26); rank(1, 4, 4, black); stamp(Pips.SMALL.getValue(Suit.SPADES), 4 * s, 16 * s, s, black)

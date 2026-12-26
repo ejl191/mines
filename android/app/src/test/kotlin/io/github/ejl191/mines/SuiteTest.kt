@@ -58,7 +58,7 @@ class GamesTest : ScreenTest<MainActivity>() {
         val m = a.getSystemService(ShortcutManager::class.java)
         assertEquals(Program.entries.map { it.label }.take(m.maxShortcutCountPerActivity), m.dynamicShortcuts.sortedBy { it.rank }.map { it.shortLabel.toString() })
         // The games played last come first in the list that the app's icon opens.
-        c.pause().resume(); assertEquals("Black Jack", m.dynamicShortcuts.minBy { it.rank }.shortLabel.toString())
+        c.pause().resume(); assertEquals(Program.entries.last().label, m.dynamicShortcuts.minBy { it.rank }.shortLabel.toString())
         press("File"); shot("gamesmenu", popup.contentView); popup.dismiss()
         menu("File", "Hearts"); assertEquals(HeartsActivity::class.java.name, shadowOf(a).nextStartedActivity.component!!.className)
         menu("Help", "About these games..."); shot("gamesabout", inDialog); press("OK", inDialog)

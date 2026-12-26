@@ -54,5 +54,25 @@
             android:label="@string/black_jack"
             android:exported="false"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|fontScale|locale|layoutDirection" />
+        <activity
+            android:name=".JezzActivity"
+            android:label="@string/jezzball"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|fontScale|locale|layoutDirection" />
+        <activity
+            android:name=".TriPeaksActivity"
+            android:label="@string/tripeaks"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|fontScale|locale|layoutDirection" />
+        <activity
+            android:name=".TetraActivity"
+            android:label="@string/tetravex"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|fontScale|locale|layoutDirection" />
+        <activity
+            android:name=".TaipeiActivity"
+            android:label="@string/taipei"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|fontScale|locale|layoutDirection" />
     </application>
 </manifest>

@@ -37,10 +37,10 @@ class MainActivity : WindowActivity() {
         val screen = resources.configuration
         val w = screen.screenWidthDp - 18
         val n = Program.entries.size
-        val across = if (w >= n * 112) n else if (screen.screenWidthDp > screen.screenHeightDp) 4 else 3
+        val across = if (screen.screenWidthDp > screen.screenHeightDp) (n + 1) / 2 else if (w >= 480) 4 else 3
         val cell = min(128, w / across)
         val room = (screen.screenHeightDp - 100) / ((n + across - 1) / across)
-        val size = Size(cell, if (room >= 132) 72 else if (room >= 104) 56 else 48, if (room >= 132) 12 else if (room >= 104) 8 else 4, if (cell >= 118) 16f else if (cell >= 112) 15f else 13f)
+        val size = Size(cell, if (room >= 132) 72 else if (room >= 104) 56 else 48, if (room >= 132) 12 else if (room >= 104) 8 else 4, if (cell >= 118) 16f else if (cell >= 112) 15f else if (cell >= 96) 13f else 11.5f)
         val icons = k.column().apply {
             setBackgroundColor(Color.WHITE)
             setPadding(k.dp(8), k.dp(size.pad), k.dp(8), k.dp(size.pad))
@@ -71,7 +71,7 @@ class MainActivity : WindowActivity() {
         isFocusable = true
         contentDescription = p.label
         addView(k.picture(p.draw(k.dp(size.art))), k.dp(size.art), k.dp(size.art))
-        addView(k.text(p.label, size.text).apply { setPadding(k.dp(6), k.dp(4), k.dp(6), k.dp(4)); k.highlight(this) }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = k.dp(size.pad / 2) })
+        addView(k.text(p.label, size.text).apply { setPadding(k.dp(if (size.cell < 96) 2 else 6), k.dp(4), k.dp(if (size.cell < 96) 2 else 6), k.dp(4)); k.highlight(this) }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = k.dp(size.pad / 2) })
         setOnClickListener { open(p) }
         setOnLongClickListener { pin(p); true }
     }
