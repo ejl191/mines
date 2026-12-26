@@ -26,7 +26,8 @@ enum class Program(val label: String, val screen: Class<out WindowActivity>) {
     TICTACDROP("Tic Tac Drop", DropActivity::class.java),
     RODENT("Rodent's Revenge", RodentActivity::class.java),
     INKBALL("InkBall", InkActivity::class.java),
-    CHESS("Chess", ChessActivity::class.java);
+    CHESS("Chess", ChessActivity::class.java),
+    BRIDGE("Bridge", BridgeActivity::class.java);
 
     /** A 32 x 32 picture, as near to [size] as whole pixels allow, in the middle of that square. */
     fun draw(size: Int): Bitmap {
@@ -176,6 +177,15 @@ enum class Program(val label: String, val screen: Class<out WindowActivity>) {
             CHESS -> {
                 for (y in 0..3) for (x in 0..3) box(x * 8, y * 8, x * 8 + 8, y * 8 + 8, if ((x + y) % 2 == 0) 0xFFF0DCB4.toInt() else 0xFFB07848.toInt())
                 ChessArt.draw(this, Board.KNIGHT, true, 32f * s)
+            }
+            BRIDGE -> {
+                // A suit in each corner of the table, two and two.
+                box(0, 0, 32, 32, black)
+                Suit.entries.reversed().forEachIndexed { n, suit ->
+                    val x = n % 2 * 16; val y = n / 2 * 16
+                    box(x + 1, y + 1, x + 15, y + 15, Color.WHITE)
+                    stamp(Pips.MEDIUM.getValue(suit), (x + 2) * s + s / 2, (y + 2) * s + s / 2, s, if (suit.red) red else black)
+                }
             }
             BLACK_JACK -> {
                 card(1, 1, 19, 26); rank(1, 4, 4, black); stamp(Pips.SMALL.getValue(Suit.SPADES), 4 * s, 16 * s, s, black)

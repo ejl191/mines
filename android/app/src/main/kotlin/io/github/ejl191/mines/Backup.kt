@@ -14,7 +14,7 @@ object Backup {
     private const val VERSION = 1
     /** The saved files of all the games. */
     val FILES = listOf("mines", "solitaire", "hearts", "freecell", "spider", "reversi", "blackjack", "jezzball", "tripeaks", "tetravex", "taipei",
-        "golf", "tut", "pegged", "klotski", "tictacdrop", "rodent", "inkball", "chess", "cards", "games")
+        "golf", "tut", "pegged", "klotski", "tictacdrop", "rodent", "inkball", "chess", "bridge", "cards", "games")
     const val LIMIT = 1 shl 20
 
     class Saved(val day: LocalDate, val files: Map<String, Map<String, Any>>)

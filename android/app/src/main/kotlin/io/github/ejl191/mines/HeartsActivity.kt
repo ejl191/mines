@@ -224,6 +224,7 @@ class HeartsStage(k: Kit, look: Look, private val host: Host) : Stage(k, look) {
     var sweeping = false
     private var under = -1 // the card beneath the finger
 
+    override val fanned get() = true
     private val m get() = k.dp(6).toFloat()
     override fun cardWidth(w: Int, h: Int) = min(w * .2f, h * .33f * 71 / 96).coerceAtMost(k.dp(120).toFloat()).toInt()
 

@@ -183,16 +183,17 @@ abstract class WindowActivity : Activity() {
     }
 
     /** How to play, as pairs of what to do and what it does. */
-    protected fun guide(intro: String, vararg lines: Pair<String, String>, end: String? = null) {
-        fun para(s: String) = k.text(s, 15f, scaled = true, bold = false).apply { setPadding(0, 0, 0, k.dp(12)) }
+    protected fun guide(intro: String, vararg lines: Pair<String, String>, end: String? = null, signs: Boolean = false, title: String = "How to play") {
+        fun mark(s: String) = if (signs) Sign.of(s) else s
+        fun para(s: String) = k.text("", 15f, scaled = true, bold = false).apply { text = mark(s); setPadding(0, 0, 0, k.dp(12)) }
         val body = k.column(para(intro))
         for ((what, does) in lines) body.addView(k.row().apply {
             isBaselineAligned = true
-            addView(k.text(what, 15f, scaled = true).apply { setPadding(0, 0, k.dp(8), 0) }, k.dp(104), WRAP)
+            addView(k.text("", 15f, scaled = true).apply { text = mark(what); setPadding(0, 0, k.dp(8), 0) }, k.dp(104), WRAP)
             addView(para(does).apply { setPadding(0, 0, 0, k.dp(9)) }, LinearLayout.LayoutParams(0, WRAP, 1f))
         })
         end?.let { body.addView(para(it)) }
-        show("How to play", body, ok())
+        show(title, body, ok())
     }
 
     protected fun about(name: String, icon: Program, text: String) {

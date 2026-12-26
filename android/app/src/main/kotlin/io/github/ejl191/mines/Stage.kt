@@ -43,6 +43,8 @@ abstract class Stage(protected val k: Kit, protected val look: Look) : View(k.co
 
     protected val ready get() = width > 0 && ::art.isInitialized
     protected abstract fun cardWidth(w: Int, h: Int): Int
+    /** Cards lie side by side in a hand, so the suit has to show at the left. */
+    protected open val fanned get() = false
     protected abstract fun lay(): List<Spot>
     protected open fun under(c: Canvas) = Unit
     protected open fun over(c: Canvas) = Unit
@@ -56,7 +58,7 @@ abstract class Stage(protected val k: Kit, protected val look: Look) : View(k.co
     /** The size, the back or the print has changed. */
     fun restyle() {
         if (width == 0 || height == 0) return
-        art = CardArt(cardWidth(width, height), look.big, look.back)
+        art = CardArt(cardWidth(width, height), look.big, look.back, fanned)
         arrange(0)
     }
 

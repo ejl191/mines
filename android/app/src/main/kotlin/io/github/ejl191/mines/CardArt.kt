@@ -250,7 +250,7 @@ enum class Back(val label: String) {
  * A pack of cards drawn [w] pixels wide, in the shape of the originals (71 by 96).
  * [big] trades the usual pips for one large figure and a corner that can be read on a phone.
  */
-class CardArt(want: Int, val big: Boolean, val back: Back) {
+class CardArt(want: Int, val big: Boolean, val back: Back, private val fanned: Boolean = false) {
     /** Real pixels for each drawn one. */
     private val u = max(1, want / if (big) 47 else 62)
     val w = want / u * u
@@ -263,6 +263,8 @@ class CardArt(want: Int, val big: Boolean, val back: Back) {
     /** How much of a card must show for its corner to be read, down and across. */
     val peek = if (big) 13 * mark else 13 * u
     val peekAcross = if (big) 11 * mark else 11 * u
+    /** How much must show for the suit under the rank to be read as well. */
+    val fanDown = if (big && !fanned) peek else (if (big) mark else u) * 23
 
     /** On a large-print card, the picture starts below the corner marks. */
     private val top = line + mark + mark / 2 + 11 * mark
@@ -298,7 +300,7 @@ class CardArt(want: Int, val big: Boolean, val back: Back) {
                 val m = mark
                 val x = line + m + m / 2; val y = x
                 stamp(rank, x, y, m, colour)
-                stamp(pip, w - x - 7 * m, y + m, m, colour)
+                if (!fanned) stamp(pip, w - x - 7 * m, y + m, m, colour)
                 if (card.rank > 10) {
                     // Stand the figure on the bottom edge of the card.
                     val rows = portrait(card.rank)
@@ -306,6 +308,12 @@ class CardArt(want: Int, val big: Boolean, val back: Back) {
                 } else {
                     val n = minOf(lw * 6 / 10, (h - top) / u - 4) or 1
                     stamp(Pips.large(card.suit, n), (w - n * u) / 2, top + (h - line - top - n * u) / 2, u, colour)
+                }
+                if (fanned) {
+                    // The suit goes under the rank, on a clean patch of the card.
+                    val py = y + 12 * m
+                    drawRect(line.toFloat(), py - m.toFloat(), x + 8f * m, py + 8f * m, Paint().apply { color = Color.WHITE })
+                    stamp(pip, x, py, m, colour)
                 }
             } else {
                 val x = 3 * u; val y = 4 * u
