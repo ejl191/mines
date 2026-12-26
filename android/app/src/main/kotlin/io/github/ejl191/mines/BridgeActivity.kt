@@ -5,10 +5,8 @@ import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import kotlin.math.max
-import kotlin.math.min
 
 /** Bridge, with the phone as partner and as both opponents. */
 class BridgeActivity : CardActivity(R.string.bridge, "bridge", false), BridgeHost {
@@ -330,29 +328,7 @@ class BridgeActivity : CardActivity(R.string.bridge, "bridge", false), BridgeHos
         Item("Partner plays its own contracts", { partnerPlays }) { put { putBoolean("partner", !partnerPlays) }; later.post { table.arrange(ms(200)); refresh(); syncClock() } }, null,
         Item("Speed...") { showSpeed() }, bigPrint, Item("Card back...") { showDeck() },
     )
-    /** The whole game from the beginning, a page at a time. */
-    private fun showLessons() {
-        val wide = resources.displayMetrics
-        val lessons = BridgeLessons(k, min(k.dp(360), wide.widthPixels - k.dp(24)) - k.dp(46), look.back)
-        val body = k.column().apply { minimumHeight = min(k.dp(430), wide.heightPixels * 55 / 100) }
-        val back = k.button("Back") {}; val next = k.button("Next") {}
-        var at = 0
-        fun turn(n: Int) {
-            at = n
-            val page = lessons.pages[n]
-            body.removeAllViews()
-            body.addView(k.row(k.text(page.title, 18f, scaled = true), k.text("${n + 1} of ${lessons.pages.size}", 13f, scaled = true, bold = false).apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL }).apply {
-                getChildAt(0).layoutParams = LinearLayout.LayoutParams(0, WRAP, 1f); setPadding(0, 0, 0, k.dp(11))
-            }, MATCH, WRAP)
-            for (v in page.parts()) body.addView(v, MATCH, WRAP)
-            back.text = if (n == 0) "Close" else "Back"
-            put { putInt("page", n) }
-            next.text = if (n == lessons.pages.lastIndex) "Play" else "Next"
-            (body.parent?.parent as? ScrollView)?.scrollTo(0, 0)
-        }
-        turn(p.getInt("page", 0).coerceIn(lessons.pages.indices))
-        show("How to play", body, back to { if (at > 0) { turn(at - 1); false } else true }, next to { if (at < lessons.pages.lastIndex) { turn(at + 1); false } else { put { putInt("page", 0) }; true } })
-    }
+    private fun showLessons() = showLessons { wide, back -> BridgeLessons(k, wide, back) }
     private fun showWords() = guide("The words you will meet in this game.",
         "Trick" to "One round of four cards, one from each player. The best card wins it.",
         "Suit" to "Spades, hearts, diamonds or clubs.",

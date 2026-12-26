@@ -229,7 +229,7 @@ class BackupTest : ScreenTest<MainActivity>() {
         prefs("spider").edit().putInt("wins.4", 2).commit()
         prefs("jezzball").edit().putInt("best.0", 77).commit(); prefs("tripeaks").edit().putInt("money.all", -26).commit()
         prefs("tetravex").edit().putInt("quick.3", 8).commit(); prefs("taipei").edit().putInt("wins.TOWER", 4).commit()
-        for ((n, f) in listOf("golf", "tut", "pegged", "klotski", "tictacdrop", "rodent", "inkball", "chess", "bridge").withIndex()) prefs(f).edit().putInt("best.$n", 40 + n).commit()
+        for ((n, f) in listOf("golf", "tut", "pegged", "klotski", "tictacdrop", "rodent", "inkball", "chess", "bridge", "baccarat").withIndex()) prefs(f).edit().putInt("best.$n", 40 + n).commit()
         prefs("freecell").edit().putString("game", FreeCell.deal(617).save()).commit()
     }
 
@@ -249,7 +249,7 @@ class BackupTest : ScreenTest<MainActivity>() {
         press("Restore", inDialog); idle(); named("Your games are back as they were.", inDialog); press("OK", inDialog)
         assertEquals(before, Backup.FILES.associateWith { prefs(it).all.toMap() })
         assertEquals(617, FreeCell.load(prefs("freecell").getString("game", null))!!.number)
-        assertEquals(47, prefs("chess").getInt("best.7", 0)); assertEquals(48, prefs("bridge").getInt("best.8", 0))
+        assertEquals(47, prefs("chess").getInt("best.7", 0)); assertEquals(48, prefs("bridge").getInt("best.8", 0)); assertEquals(49, prefs("baccarat").getInt("best.9", 0))
     }
 
     @Test fun `files that are not whole backups change nothing`() {

@@ -339,27 +339,14 @@ class BidPanel(private val k: Kit, private val host: BridgeHost) : LinearLayout(
 /** The table, with the bidding panel over the part of it above the person's cards, and a strip of tips along the bottom. */
 @SuppressLint("ViewConstructor")
 class BridgeDesk(private val k: Kit, private val stage: BridgeStage, private val panel: BidPanel) : ViewGroup(k.context) {
-    internal val strip = k.text("", 14.5f, bold = false).apply {
-        gravity = Gravity.CENTER; setBackgroundColor(0xFFFFFFD8.toInt()); setPadding(k.dp(10), k.dp(3), k.dp(10), k.dp(3))
-        setAutoSizeTextTypeUniformWithConfiguration(9, 15, 1, android.util.TypedValue.COMPLEX_UNIT_DIP)
-        accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
-    }
+    internal val strip = TipStrip(k)
     /** What to say to someone new to the game, or null for no strip. */
-    var tip: String? = null
-        set(v) {
-            if (v == field) return
-            val same = (v == null) == (field == null)
-            field = v
-            strip.text = Sign.of(v ?: "")
-            if (!same) requestLayout()
-        }
+    var tip by strip::tip
     init { addView(stage); addView(panel); addView(strip) }
-    /** Less on a low screen, and nothing on the lowest, where the cards need all of it. */
-    private fun stripHeight(w: Int, h: Int) = if (tip == null || h < k.dp(230)) 0 else k.dp(if (h <= w) 36 else if (h < k.dp(420)) 52 else 60)
     private fun View.exactly(w: Int, h: Int) = measure(MeasureSpec.makeMeasureSpec(max(0, w), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(max(0, h), MeasureSpec.EXACTLY))
     override fun onMeasure(ws: Int, hs: Int) {
         val w = MeasureSpec.getSize(ws); val all = MeasureSpec.getSize(hs); val gap = k.dp(6)
-        val h = all - stripHeight(w, all)
+        val h = all - strip.room(w, all)
         strip.exactly(w, all - h)
         stage.exactly(w, h)
         val room = stage.handTop(w, h) - gap

@@ -1,56 +1,19 @@
 package io.github.ejl191.mines
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
-import android.view.Gravity
 import android.view.View
-import android.widget.LinearLayout
 
-/** How to play Bridge, a page at a time, for someone who has never played a game like it. Pages are [width] wide. */
-class BridgeLessons(private val k: Kit, private val width: Int, back: Back) {
-    class Page(val title: String, val parts: () -> List<View>)
-
-    private val art = CardArt(min(k.dp(54), (width - k.dp(40)) / 4), false, back, true)
-    private fun min(a: Int, b: Int) = if (a < b) a else b
-
-    private fun say(s: String) = k.text("", 15.5f, scaled = true, bold = false).apply { text = Sign.of(s); setPadding(0, 0, 0, k.dp(11)); setLineSpacing(0f, 1.08f) }
-    /** What something is, and what it means. */
-    private fun list(vararg lines: Pair<String, String>, wide: Int = 78) = k.column().apply {
-        for ((what, does) in lines) addView(k.row().apply {
-            isBaselineAligned = true
-            addView(k.text("", 15.5f, scaled = true).apply { text = Sign.of(what); setPadding(0, 0, k.dp(8), 0) }, k.dp(wide), WRAP)
-            addView(k.text("", 15.5f, scaled = true, bold = false).apply { text = Sign.of(does); setPadding(0, 0, 0, k.dp(8)) }, LinearLayout.LayoutParams(0, WRAP, 1f))
-        }, MATCH, WRAP)
-        setPadding(0, 0, 0, k.dp(4))
-    }
-    private fun card(s: String) = Card(Suit.entries.first { it.name[0] == s.last() }, "A23456789TJQK".indexOf(s[0]) + 1).faceUp
-
-    /** The four cards of a trick on a piece of the table, from the one who played first. The winner is worked out. */
-    private fun trick(first: Int, cards: String, trumps: Suit? = null): View {
-        val all = cards.split(' ').map(::card)
+/** How to play Bridge, for someone who has never played a game like it. */
+class BridgeLessons(k: Kit, width: Int, back: Back) : Lessons(k, width, back) {
+    /** The four cards of a trick, from the one who played first. The winner is worked out. */
+    private fun trick(first: Int, s: String, trumps: Suit? = null): View {
+        val all = cards(s)
         val won = all.indices.maxBy { n -> all[n].let { it.high + if (it.suit == trumps) 100 else if (it.suit == all[0].suit) 50 else 0 } }
         val names = all.indices.map { AuctionGrid.NAMES[(first + it) and 3] }
-        return k.row().apply {
-            setBackgroundColor(Stage.GREEN); gravity = Gravity.CENTER; setPadding(0, k.dp(8), 0, k.dp(8))
-            contentDescription = all.indices.joinToString(", ") { "${names[it]}: ${all[it].spoken}" } + ". ${names[won]} ${if (names[won] == "You") "win" else "wins"}."
-            all.forEachIndexed { n, c -> addView(k.column(
-                k.text(names[n], 13f).apply { setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(0, 0, 0, k.dp(3)) }, k.picture(art.of(c)),
-                k.text(if (n == won) "wins" else if (n == 0) "first" else " ", 13f).apply { setTextColor(if (n == won) 0xFFFFFF00.toInt() else Color.WHITE); gravity = Gravity.CENTER; setPadding(0, k.dp(3), 0, 0) },
-            ).apply { gravity = Gravity.CENTER; setPadding(k.dp(3), 0, k.dp(3), 0) }, WRAP, WRAP) }
-        }
+        return shown(all, names, all.indices.map { if (it == won) "wins" else if (it == 0) "first" else "" }, won,
+            all.indices.joinToString(", ") { "${names[it]}: ${all[it].spoken}" } + ". ${names[won]} ${if (names[won] == "You") "win" else "wins"}.")
     }
-    /** Thirteen cards side by side, as they are held. */
-    private fun fan(cards: String): View {
-        val all = cards.split(' ').map(::card)
-        val step = (width - k.dp(12) - art.w) / (all.size - 1f)
-        val b = Bitmap.createBitmap(width, art.h + k.dp(16), Bitmap.Config.ARGB_8888)
-        Canvas(b).apply { drawColor(Stage.GREEN); all.forEachIndexed { n, c -> drawBitmap(art.of(c), Math.round(k.dp(6) + n * step).toFloat(), k.dp(8).toFloat(), null) } }
-        return k.picture(b).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES; contentDescription = all.joinToString(", ") { it.spoken } }
-    }
-    private fun gap() = View(k.context).apply { minimumHeight = k.dp(11) }
 
-    val pages = listOf(
+    override val pages = listOf(
         Page("What the game is") { listOf(
             say("Bridge is a card game for two teams of two. You and your partner play against West and East. The phone plays all three of the others."),
             say("Everyone is dealt 13 cards. The cards are played in 13 short rounds, called tricks. Winning tricks is what the whole game is about."),
@@ -97,7 +60,7 @@ class BridgeLessons(private val k: Kit, private val width: Int, back: Back) {
         Page("Counting your cards") { listOf(
             say("How do you know what to promise? High cards win tricks, so count points for them. The game does the adding for you."),
             list("Ace" to "4 points", "King" to "3 points", "Queen" to "2 points", "Jack" to "1 point", wide = 64),
-            fan(HAND), gap(),
+            fan(cards(HAND)), gap(),
             say("This hand has two aces, a king, a queen and a jack: 4 + 4 + 3 + 2 + 1 makes 14 points. The average is 10, so this is a good hand."),
             say("Having many cards of one suit is good too. That suit would make good trumps. This hand has five spades."),
         ) },

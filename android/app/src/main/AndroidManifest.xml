@@ -119,5 +119,10 @@
             android:label="@string/bridge"
             android:exported="false"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|fontScale|locale|layoutDirection" />
+        <activity
+            android:name=".BaccaratActivity"
+            android:label="@string/baccarat"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|fontScale|locale|layoutDirection" />
     </application>
 </manifest>

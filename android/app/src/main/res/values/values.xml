@@ -21,6 +21,7 @@
     <string name="inkball">InkBall</string>
     <string name="chess">Chess</string>
     <string name="bridge">Bridge</string>
+    <string name="baccarat">Baccarat</string>
     <color name="desk">#008080</color>
     <color name="title">#000080</color>
     <style name="App" parent="@android:style/Theme.Material.NoActionBar">

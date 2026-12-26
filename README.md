@@ -1,6 +1,6 @@
 # Mines and the other classic games
 
-Windows 3.1 style games made for phones: Minesweeper, Solitaire, Hearts, FreeCell, Spider, Reversi, Black Jack, JezzBall, TriPeaks, TetraVex, Taipei, Golf, Tut's Tomb, Pegged, Klotski, Tic Tac Drop, Rodent's Revenge, InkBall, Chess and Bridge.
+Windows 3.1 style games made for phones: Minesweeper, Solitaire, Hearts, FreeCell, Spider, Reversi, Black Jack, JezzBall, TriPeaks, TetraVex, Taipei, Golf, Tut's Tomb, Pegged, Klotski, Tic Tac Drop, Rodent's Revenge, InkBall, Chess, Bridge and Baccarat.
 
 - **`android/`** is the native Android app, in Kotlin with nothing outside Android itself. It needs Android 8 or later and has no internet permission.
 - **The rest of this folder** is an earlier web version of Minesweeper alone, in plain HTML, CSS and JavaScript.
@@ -33,6 +33,7 @@ The app opens on a Games window. Hold a game's icon there to give it one of its 
 | InkBall | Windows Vista | 20 boards in five difficulties, coloured walls, bricks to win and put down, high scores |
 | Chess | Windows Entertainment Pack 4 and Chess Titans | Ten levels, playing white or black, two players, hints, undo, list of moves |
 | Bridge | The rules of contract bridge | A computer partner and two computer opponents, rubbers or games of four deals, a 12 page guide for people who have never played, tips on every turn, what every call means, hints, undo, claiming, three skill levels, score sheet, statistics |
+| Baccarat | Casino baccarat, or punto banco | Bets on Player, Banker or a tie, three computer players beside you, an 11 page guide for people who have never played, tips all through each round, the sums under the cards, the winners so far, six or eight packs, statistics |
 
 The rules, scoring and menus follow the originals as closely as could be checked. These are this app's own: JezzBall's points and time limits, every Taipei layout but the turtle, every Klotski level but Red Donkey (a much older puzzle), all the levels of Rodent's Revenge and InkBall with their points and times, and the way the phone plays Chess, Tic Tac Drop and Bridge. Five of Pegged's seven patterns are from memory, so they may differ. All the pictures are drawn for this app; none of Microsoft's art or sound is used.
 
@@ -60,6 +61,7 @@ The rules, scoring and menus follow the originals as closely as could be checked
 | InkBall | Draw with a finger; hold still on an empty square to put down a brick |
 | Chess | Drag a piece, or tap it and then where it should go |
 | Bridge | Tap a number and a suit to see what the bid says, then Bid; tap any call to see what it said; tap a card, or slide along the hand and let go |
+| Baccarat | Tap Player, Banker or Tie to bet, then Deal; Next or a tap on the cards goes on at once |
 
 Card games can use large print cards, from the Phone menu. Statistics are there too, unless the original had them in its Game menu.
 
@@ -77,7 +79,7 @@ The touch tests save a picture of each screen in `android/build/shots`.
 
 | File | What is in it |
 | --- | --- |
-| `Game.kt`, `Solitaire.kt`, `Hearts.kt`, `FreeCell.kt`, `Spider.kt`, `Reversi.kt`, `BlackJack.kt`, `JezzBall.kt`, `TriPeaks.kt`, `TetraVex.kt`, `Taipei.kt`, `Golf.kt`, `Tut.kt`, `Pegged.kt`, `Klotski.kt`, `TicTacDrop.kt`, `Rodent.kt`, `InkBall.kt`, `Chess.kt`, `Bridge.kt`, `Cards.kt` | The rules, with no Android in them |
+| `Game.kt`, `Solitaire.kt`, `Hearts.kt`, `FreeCell.kt`, `Spider.kt`, `Reversi.kt`, `BlackJack.kt`, `JezzBall.kt`, `TriPeaks.kt`, `TetraVex.kt`, `Taipei.kt`, `Golf.kt`, `Tut.kt`, `Pegged.kt`, `Klotski.kt`, `TicTacDrop.kt`, `Rodent.kt`, `InkBall.kt`, `Chess.kt`, `Bridge.kt`, `Baccarat.kt`, `Cards.kt` | The rules, with no Android in them |
 | `MinesActivity.kt`, `SolitaireActivity.kt` and so on | Each game on screen: table, menus, dialogs and saving |
 | `MainActivity.kt`, `Program.kt` | The Games window and its icons |
 | `WindowActivity.kt`, `Widgets.kt` | Title bars, menus, dialogs, counters and window layout |
@@ -86,7 +88,9 @@ The touch tests save a picture of each screen in `android/build/shots`.
 | `Backup.kt` | Backups, as text with a checksum |
 | `Bidding.kt`, `BridgeMind.kt`, `Solver.kt` | How the phone plays Bridge: its bidding rules, its card play, and what a deal is worth with every card in view |
 | `BridgeTable.kt` | The Bridge table, the bidding panel, and suit signs in text |
-| `BridgeLessons.kt`, `BridgeTips.kt` | Bridge for beginners: the guide, and what to do next in plain words |
+| `BaccaratTable.kt` | The Baccarat table and its boxes to bet in |
+| `Teaching.kt` | What the guides for beginners share, and the strip of tips |
+| `BridgeLessons.kt`, `BridgeTips.kt`, `BaccaratLessons.kt`, `BaccaratTips.kt` | The guides themselves, and what to do next in plain words |
 | `CardActivity.kt`, `Stage.kt` | What the card games share: moving cards, dragging and dropping |
 | `CardArt.kt`, `TileArt.kt`, `Art.kt` | Pixel art |
 | `BoardView.kt` | The minefield: drawing, zoom, panning and touch |

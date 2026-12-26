@@ -6,6 +6,8 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
+import android.widget.ScrollView
+import kotlin.math.min
 
 /** What the card games share: how the cards look. */
 abstract class CardActivity(name: Int, key: String, private val bigFirst: Boolean) : TableActivity(name, key) {
@@ -49,5 +51,28 @@ abstract class CardActivity(name: Int, key: String, private val bigFirst: Boolea
             shared.edit().putString("back", chosen.name).apply()
             table.restyle()
         }, cancel())
+    }
+
+    /** A game from the very beginning, a page at a time, from where the person left off. [make] is told how wide the pages are. */
+    protected fun showLessons(make: (Int, Back) -> Lessons) {
+        val screen = resources.displayMetrics
+        val pages = make(min(k.dp(360), screen.widthPixels - k.dp(24)) - k.dp(46), look.back).pages
+        val body = k.column().apply { minimumHeight = min(k.dp(430), screen.heightPixels * 55 / 100) }
+        val back = k.button("Back") {}; val next = k.button("Next") {}
+        var at = 0
+        fun turn(n: Int) {
+            at = n
+            body.removeAllViews()
+            body.addView(k.row(k.text(pages[n].title, 18f, scaled = true), k.text("${n + 1} of ${pages.size}", 13f, scaled = true, bold = false).apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL }).apply {
+                getChildAt(0).layoutParams = LinearLayout.LayoutParams(0, WRAP, 1f); setPadding(0, 0, 0, k.dp(11))
+            }, MATCH, WRAP)
+            for (v in pages[n].parts()) body.addView(v, MATCH, WRAP)
+            back.text = if (n == 0) "Close" else "Back"
+            next.text = if (n == pages.lastIndex) "Play" else "Next"
+            put { putInt("page", n) }
+            (body.parent?.parent as? ScrollView)?.scrollTo(0, 0)
+        }
+        turn(p.getInt("page", 0).coerceIn(pages.indices))
+        show("How to play", body, back to { if (at > 0) { turn(at - 1); false } else true }, next to { if (at < pages.lastIndex) { turn(at + 1); false } else { put { putInt("page", 0) }; true } })
     }
 }

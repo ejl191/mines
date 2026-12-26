@@ -27,7 +27,8 @@ enum class Program(val label: String, val screen: Class<out WindowActivity>) {
     RODENT("Rodent's Revenge", RodentActivity::class.java),
     INKBALL("InkBall", InkActivity::class.java),
     CHESS("Chess", ChessActivity::class.java),
-    BRIDGE("Bridge", BridgeActivity::class.java);
+    BRIDGE("Bridge", BridgeActivity::class.java),
+    BACCARAT("Baccarat", BaccaratActivity::class.java);
 
     /** A 32 x 32 picture, as near to [size] as whole pixels allow, in the middle of that square. */
     fun draw(size: Int): Bitmap {
@@ -185,6 +186,14 @@ enum class Program(val label: String, val screen: Class<out WindowActivity>) {
                     val x = n % 2 * 16; val y = n / 2 * 16
                     box(x + 1, y + 1, x + 15, y + 15, Color.WHITE)
                     stamp(Pips.MEDIUM.getValue(suit), (x + 2) * s + s / 2, (y + 2) * s + s / 2, s, if (suit.red) red else black)
+                }
+            }
+            BACCARAT -> {
+                // A nine, the best there is, and a chip.
+                card(1, 1, 19, 26); rank(9, 4, 4, red); stamp(Pips.SMALL.getValue(Suit.DIAMONDS), 4 * s, 16 * s, s, red)
+                for (y in -9..9) for (x in -9..9) {
+                    val d = x * x + y * y
+                    if (d <= 88) box(21 + x, 21 + y, 22 + x, 22 + y, if (d > 72) black else if (d > 34) (if (x == 0 || y == 0 || kotlin.math.abs(x) == kotlin.math.abs(y)) Color.WHITE else 0xFF0000C0.toInt()) else if (d > 20) Color.WHITE else 0xFF0000C0.toInt())
                 }
             }
             BLACK_JACK -> {
