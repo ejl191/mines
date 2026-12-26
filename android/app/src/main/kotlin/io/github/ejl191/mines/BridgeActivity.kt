@@ -5,16 +5,17 @@ import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
-import kotlin.math.abs
 import kotlin.math.max
-import kotlin.random.Random
+import kotlin.math.min
 
 /** Bridge, with the phone as partner and as both opponents. */
 class BridgeActivity : CardActivity(R.string.bridge, "bridge", false), BridgeHost {
     override lateinit var game: Bridge
     override lateinit var table: BridgeStage
     internal lateinit var panel: BidPanel
+    internal lateinit var desk: BridgeDesk
     private lateinit var undo: TextView
     private lateinit var hint: TextView
     private lateinit var status: TextView
@@ -25,9 +26,11 @@ class BridgeActivity : CardActivity(R.string.bridge, "bridge", false), BridgeHos
 
     private val pace get() = p.getInt("pace", 1)
     private fun ms(n: Int) = (n * floatArrayOf(1.7f, 1f, .45f)[pace]).toLong()
-    private val skill get() = BridgeMind.Skill.entries[p.getInt("skill", 1).coerceIn(0, 2)]
+    private val skill get() = BridgeMind.Skill.entries[p.getInt("skill", 0).coerceIn(0, 2)]
     /** Partner plays the contracts it wins itself, instead of leaving them to the person. */
     private val partnerPlays get() = p.getBoolean("partner", false)
+    /** Whether the strip of tips is wanted. */
+    private val tips get() = p.getBoolean("tips", true)
     private val watching get() = partnerPlays && game.contract?.declarer == 2
 
     override fun open(p: Int) = p == 0 || game.phase != Bridge.Phase.BID && game.played.isNotEmpty() && (p == game.dummy || p == 2 && game.contract!!.side == 0 && !watching)
@@ -45,9 +48,10 @@ class BridgeActivity : CardActivity(R.string.bridge, "bridge", false), BridgeHos
         undo = footButton("Undo") { undo() }
         hint = footButton("Hint") { hint() }
         status = footText().apply { maxLines = 2; textSize = if (resources.configuration.smallestScreenWidthDp < 360) 12.5f else 14.5f; accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
-        open(BridgeDesk(k, table, panel), Bar("Game", gameMenu), Bar("Skill", skillMenu), Bar("Phone", phoneMenu), Bar("Help", helpMenu))
+        desk = BridgeDesk(k, table, panel)
+        open(desk, Bar("Game", gameMenu), Bar("Skill", skillMenu), Bar("Phone", phoneMenu), Bar("Help", helpMenu))
         refresh()
-        if (!p.contains("met")) later.post { put { putBoolean("met", true) }; showHelp() }
+        if (!p.contains("taught")) later.post { put { putBoolean("taught", true) }; showLessons() }
     }
     override fun save() = put { putString("game", game.save()) }
     private val kind get() = if (p.getBoolean("four", false)) Bridge.Kind.FOUR else Bridge.Kind.RUBBER
@@ -94,7 +98,8 @@ class BridgeActivity : CardActivity(R.string.bridge, "bridge", false), BridgeHos
         game.play(c)
         table.arrange(ms(200))
         refresh(); save()
-        wait(if (game.trick.size == 4) 950 else 260)
+        // Time to read who won, while there are tips to read.
+        wait(if (game.trick.size == 4) (if (tips) 1900 else 950) else 260)
     }
     private fun finishTrick() {
         table.sweeping = false
@@ -184,9 +189,10 @@ class BridgeActivity : CardActivity(R.string.bridge, "bridge", false), BridgeHos
         hint.isEnabled = !thinking && yours
         status.text = Sign.of(note ?: when {
             g.phase == Bridge.Phase.BID -> if (yours) "Your turn to bid" else "${AuctionGrid.NAMES[g.bidder]} to bid"
-            g.phase == Bridge.Phase.PLAY -> title(g.contract!!).replace(" doubled", "x").replace(" redoubled", "xx") + "\n" + if (g.played.isEmpty()) (if (mine(g.turn)) "You lead first" else "${AuctionGrid.NAMES[g.turn]} leads first") else "Tricks: we ${g.won[0]}, they ${g.won[1]}"
+            g.phase == Bridge.Phase.PLAY -> title(g.contract!!).replace(" doubled", "x").replace(" redoubled", "xx") + "\n" + if (g.played.isEmpty()) (if (mine(g.turn)) "You play first" else "${AuctionGrid.NAMES[g.turn]} plays first") else g.contract!!.need.let { n -> if (g.contract!!.side == 0) "Tricks: we ${g.won[0]} of $n, they ${g.won[1]}" else "Tricks: we ${g.won[0]}, they ${g.won[1]} of $n" }
             else -> ""
         })
+        desk.tip = if (tips) BridgeTips.of(g, ::mine).ifEmpty { desk.tip } else null
         table.invalidate()
     }
 
@@ -195,14 +201,14 @@ class BridgeActivity : CardActivity(R.string.bridge, "bridge", false), BridgeHos
     private fun showResult() {
         val g = game; val r = g.results.last(); val k = r.contract; val s = g.sheet
         val over = g.phase == Bridge.Phase.OVER
-        val name = if (k == null) "Passed out" else if (r.made) "Contract made" else "Contract down"
+        val name = if (k == null) "Passed out" else if (r.made) "Contract made" else "Contract not made"
         val said = buildString {
             if (k == null) append("Everyone passed, so nobody scores.")
             else {
-                append(title(k)).append(": ")
-                append(if (r.over < 0) "down ${-r.over}" else if (r.over == 0) "just made" else "made with ${r.over} overtrick${if (r.over > 1) "s" else ""}")
                 val n = s.each.last()
-                append(".\n").append(if (n >= 0) "We score $n." else "They score ${-n}.")
+                append(title(k)).append(" needed ${k.need} tricks and won ${r.tricks}.\n")
+                append(if (r.over < 0) "That is ${-r.over} short, so " else if (r.over == 0) "That is just enough, so " else "That is ${r.over} more than needed, so ")
+                append(if (n >= 0) "we score $n." else "they score ${-n}.")
             }
             if (over) {
                 val by = s.total[0] - s.total[1]
@@ -213,10 +219,10 @@ class BridgeActivity : CardActivity(R.string.bridge, "bridge", false), BridgeHos
         val best = this.k.text("", 14f, scaled = true, bold = false).apply { setPadding(0, this@BridgeActivity.k.dp(8), 0, this@BridgeActivity.k.dp(4)); gravity = Gravity.CENTER }
         val body = this.k.column().apply { for (v in listOf(words("").apply { text = Sign.of(said) }, hands(g), best)) addView(v, MATCH, WRAP) }
         if (k == null) best.visibility = View.GONE else {
-            best.text = "If all the cards had been seen: ..."
+            best.text = "With best play by everyone: ..."
             val at = g.save()
             // A mind of its own, as the next deal may begin before it is done.
-            aside({ BridgeMind().perfect(Bridge.load(at)!!) }) { n -> n.getOrNull().let { if (it == null) best.visibility = View.INVISIBLE else best.text = "If all the cards had been seen: $it trick${if (it == 1) "" else "s"}." } }
+            aside({ BridgeMind().perfect(Bridge.load(at)!!) }) { n -> n.getOrNull().let { if (it == null) best.visibility = View.INVISIBLE else best.text = "With best play by everyone: $it trick${if (it == 1) "" else "s"}." } }
         }
         val score = this.k.button("Score") {} to { showScore(); false }
         val go = this.k.button(if (!over) "Next deal" else if (g.kind == Bridge.Kind.FOUR) "New game" else "New rubber") {} to { true }
@@ -324,33 +330,82 @@ class BridgeActivity : CardActivity(R.string.bridge, "bridge", false), BridgeHos
         Item("Partner plays its own contracts", { partnerPlays }) { put { putBoolean("partner", !partnerPlays) }; later.post { table.arrange(ms(200)); refresh(); syncClock() } }, null,
         Item("Speed...") { showSpeed() }, bigPrint, Item("Card back...") { showDeck() },
     )
-    private fun showHelp() = guide("You and partner, across the table, play against West and East. First both sides bid for how many tricks they will take, then the cards are played.",
-        "Bidding" to "A bid of 1 promises 7 of the 13 tricks, 2 promises 8, and so on. It also names the trump suit, or no trumps (NT). Each bid must beat the last: suits rank clubs, diamonds, hearts, spades, then no trumps.",
-        "Bid buttons" to "Touch a number and a suit to see what that bid would tell partner, then press Bid. Touch any call in the list to see what it said. Hint suggests one.",
-        "The contract" to "Three passes end the bidding, and the last bid is the contract. Whoever first named that suit for the side plays the hand, and their partner's cards go face up on the table.",
-        "Playing" to "Tap a card, or slide along the hand and let go. You must follow suit if you can. The highest trump wins the trick, or else the highest card of the suit led.",
-        "Both hands" to "When your side wins the bidding, you play your cards and partner's. The Phone menu lets partner play its own contracts instead.",
-        "Skill" to "How well West and East play their cards. Partner always plays as well as it can.",
-        end = "New to bidding? Help, Bidding has a short guide. Points for your hand: ace 4, king 3, queen 2, jack 1.")
-    private fun showSystem() = guide("Everyone bids the common American way, with five cards for a major suit. Points: ace 4, king 3, queen 2, jack 1. You and partner need about 25 for a game, and 33 for a small slam.",
+    /** The whole game from the beginning, a page at a time. */
+    private fun showLessons() {
+        val wide = resources.displayMetrics
+        val lessons = BridgeLessons(k, min(k.dp(360), wide.widthPixels - k.dp(24)) - k.dp(46), look.back)
+        val body = k.column().apply { minimumHeight = min(k.dp(430), wide.heightPixels * 55 / 100) }
+        val back = k.button("Back") {}; val next = k.button("Next") {}
+        var at = 0
+        fun turn(n: Int) {
+            at = n
+            val page = lessons.pages[n]
+            body.removeAllViews()
+            body.addView(k.row(k.text(page.title, 18f, scaled = true), k.text("${n + 1} of ${lessons.pages.size}", 13f, scaled = true, bold = false).apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL }).apply {
+                getChildAt(0).layoutParams = LinearLayout.LayoutParams(0, WRAP, 1f); setPadding(0, 0, 0, k.dp(11))
+            }, MATCH, WRAP)
+            for (v in page.parts()) body.addView(v, MATCH, WRAP)
+            back.text = if (n == 0) "Close" else "Back"
+            put { putInt("page", n) }
+            next.text = if (n == lessons.pages.lastIndex) "Play" else "Next"
+            (body.parent?.parent as? ScrollView)?.scrollTo(0, 0)
+        }
+        turn(p.getInt("page", 0).coerceIn(lessons.pages.indices))
+        show("How to play", body, back to { if (at > 0) { turn(at - 1); false } else true }, next to { if (at < lessons.pages.lastIndex) { turn(at + 1); false } else { put { putInt("page", 0) }; true } })
+    }
+    private fun showWords() = guide("The words you will meet in this game.",
+        "Trick" to "One round of four cards, one from each player. The best card wins it.",
+        "Suit" to "Spades, hearts, diamonds or clubs.",
+        "Follow suit" to "To play a card of the suit that the trick began with. You must if you can.",
+        "Lead" to "To play the first card of a trick.",
+        "Trumps" to "The suit that beats the other three in this hand.",
+        "No trumps" to "A hand where no suit is trumps. Written NT.",
+        "Bid" to "A promise to win a number of tricks, six more than the number you say.",
+        "Pass" to "To say nothing. You can still bid at your next turn.",
+        "Double" to "Makes the last bid of the other team worth more: to them if they keep it, and to you if they don't. Early on, it asks partner to bid a suit instead.",
+        "Contract" to "The last bid. That team has to win that many tricks.",
+        "Dummy" to "The hand that lies face up on the table.",
+        "Points" to "Ace 4, king 3, queen 2, jack 1. They show how strong a hand is.",
+        "Major suits" to "Spades and hearts. They score more than diamonds and clubs.",
+        "Spread evenly" to "A hand with cards in all four suits, and none very long or very short.",
+        "A high card in a suit" to "Enough to win a trick there, so that the other team can't win one after another in it.",
+        "Overtricks" to "Tricks won beyond what was promised.",
+        "Down" to "How many tricks a team fell short of its promise.",
+        "Slam" to "Promising and winning 12 tricks, or all 13 for a grand slam.",
+        "Honours" to "The ace, king, queen, jack and 10 of trumps. Four or five in one hand earn a bonus.",
+        "Game" to "What a team wins when its kept promises reach 100 points. 3NT, 4 hearts or 4 spades do it at once.",
+        "Rubber" to "A match that lasts until one team has won two games. The most points wins it.",
+        "Vulnerable" to "Having won one game of the rubber. Falling short costs more then, and some bonuses are bigger. In a game of four deals, the teams take turns at it.", title = "What the words mean")
+    private fun showButtons() = guide("What there is to touch.",
+        "Bid buttons" to "Touch a number and a suit to see what that bid would tell partner. Press Bid to make it, or touch something else to change your mind.",
+        "The list" to "Touch any bid in the list to read what it said.",
+        "Cards" to "Tap one, or slide along the cards and let go on the one you want.",
+        "Undo" to "Takes back your last bid or card, and what the others did after it.",
+        "Hint" to "Chooses a bid and says why, or shows a card in reverse colors.",
+        "Game menu" to "Shows the score, the bidding and the last trick again. Claim the rest ends a hand when your team is sure to win every trick that is left.",
+        "Skill menu" to "How well West and East play their cards. Partner always plays as well as it can.",
+        "Phone menu" to "Partner plays its own contracts: when partner named the trumps first, you watch instead of playing both hands.",
+        "Tips" to "The yellow strip. Turn it on or off in the Help menu. A small phone lying on its side has no room for it.", title = "Buttons and menus")
+    private fun showSystem() = guide("This is what the bids mean, for when you want more than Hint. Everyone bids the common American way. Points: ace 4, king 3, queen 2, jack 1. You and partner need about 25 together for 3NT, 4\u2665 or 4\u2660, and 33 to promise 12 tricks.",
         "To open" to "With 12 points or more, bid 1 of your longest suit. Hearts and spades need 5 cards. Without, bid the longer of clubs and diamonds, even with 3.",
-        "1NT, 2NT" to "An even hand with 15 to 17 points, or 20 to 21.",
+        "1NT, 2NT" to "An even hand, with no suit very long or short, and 15 to 17 points. For 2NT, 20 to 21.",
         "2\u2663" to "Any very strong hand, 22 points or more. Partner's 2\u2666 only waits.",
         "Weak bids" to "2\u2666, 2\u2665 and 2\u2660 show 6 good cards and 5 to 10 points; 3 of a suit shows 7.",
-        "Answering 1" to "6 points are enough. Raise partner's major with 3 cards, show 4 cards in a new suit, or bid 1NT. Two of a new suit needs 11.",
+        "Answering 1" to "6 points are enough. With 3 cards in partner's \u2665 or \u2660, bid that suit again. If not, show a new suit of 4 cards, or bid 1NT. Going to 2 of a new suit needs 11 points.",
         "After 1NT" to "2\u2663 asks for 4 hearts or 4 spades. 2\u2666 shows 5 hearts and 2\u2665 shows 5 spades: partner bids that suit.",
-        "Double" to "Of a low suit bid, it asks partner to choose another suit. Of a high one, it is for penalties.",
-        "4NT" to "With a suit agreed, asks for aces: 5\u2663 none or four, 5\u2666 one, 5\u2665 two, 5\u2660 three.",
-        end = "The bidding buttons tell you what each call means as you go.", signs = true, title = "Bidding")
+        "Double" to "Of a low suit bid, it asks partner to choose another suit. Of a high one, it says that they will fail.",
+        "4NT" to "When you both like a suit, it asks how many aces partner has: 5\u2663 none or four, 5\u2666 one, 5\u2665 two, 5\u2660 three.",
+        end = "The bidding buttons tell you what each call means as you go.", signs = true, title = "Bidding in detail")
     private fun showScoring() = guide("Only the tricks past six that were bid for count towards a game, which needs 100.",
         "Each trick" to "20 in clubs or diamonds, 30 in hearts or spades. In no trumps, 40 for the first and 30 for the rest. So 3NT, 4\u2665, 4\u2660, 5\u2663 and 5\u2666 make a game in one deal.",
         "Going down" to "Each trick short gives the others 50, or 100 if you are vulnerable. Doubled, it costs far more.",
         "Slams" to "12 tricks bid and made: 500, or 750 vulnerable. All 13: 1000 or 1500.",
-        "Rubber" to "The first side to two games wins it, with 700 more if the others have none and 500 if they have one. A side with a game is vulnerable. Four or five top trumps in one hand, or four aces in no trumps, earn 100 or 150.",
+        "Rubber" to "It ends when a side has two games. That side gets 700 more if the others have none, or 500 if they have one. The most points wins. A side with a game is vulnerable. Four or five top trumps in one hand, or four aces in no trumps, earn 100 or 150.",
         "Four deals" to "Each deal stands alone: 300 for a game, or 500 vulnerable, and 50 for less. Nobody is vulnerable first, then the dealer's side twice, then everyone.",
-        end = "Doubling a contract that is made doubles its trick score, and adds 50.", signs = true, title = "Scoring")
+        end = "Doubling a contract that is made doubles its trick score, and adds 50.", signs = true, title = "Scoring in detail")
     private val helpMenu = listOf(
-        Item("How to play") { showHelp() }, Item("Bidding") { showSystem() }, Item("Scoring") { showScoring() }, null,
+        Item("How to play") { showLessons() }, Item("What the words mean") { showWords() }, Item("Buttons and menus") { showButtons() }, Item("Bidding in detail") { showSystem() }, Item("Scoring in detail") { showScoring() }, null,
+        Item("Tips while playing", { tips }) { put { putBoolean("tips", !tips) }; later.post { refresh() } }, null,
         Item("About Bridge...") { about("Bridge", Program.BRIDGE, "Contract bridge in the style of Windows 3.1, made for this phone. The three other players see only what a person in their place would see.") },
     )
 }

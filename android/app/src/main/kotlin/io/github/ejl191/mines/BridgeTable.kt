@@ -61,9 +61,9 @@ class BridgeStage(k: Kit, look: Look, private val host: BridgeHost) : Stage(k, l
     private val m get() = k.dp(6).toFloat()
     override fun cardWidth(w: Int, h: Int) = min(w * .2f, h * .33f * 71 / 96).coerceAtMost(k.dp(120).toFloat()).toInt()
     /** Where the bidding panel has to end, on a table of this size. */
-    fun handTop(w: Int, h: Int) = (h - cardWidth(w, h) * 96 / 71f * (1 + LIFT - sunk(h)) - 2 * m).toInt()
+    fun handTop(w: Int, h: Int) = (h - cardWidth(w, h) * 96 / 71f * (1 + LIFT - sunk(w, h)) - 2 * m).toInt()
     /** On the lowest screens only the tops of the person's cards show during the bidding. */
-    private fun sunk(h: Int) = if (h < k.dp(250)) .5f else 0f
+    private fun sunk(w: Int, h: Int) = if (h < k.dp(250) || h > w && h < k.dp(360)) .5f else 0f
 
     fun sweep(ms: Long) { sweeping = true; arrange(ms) }
 
@@ -105,7 +105,7 @@ class BridgeStage(k: Kit, look: Look, private val host: BridgeHost) : Stage(k, l
         val x = if (b == null || b.stacked) width / 2f else if (b.p == 1) (m + b.w + width - backs) / 2 else (backs + width - m - b.w) / 2
         val dy = min(art.h * .5f, (bottom - t - art.h) / 2)
         val flat = dy < art.h * .28f
-        return Middle(x, (t + bottom) / 2, art.w * if (flat) 1.6f else .62f, max(0f, dy), flat)
+        return Middle(x, (t + bottom) / 2, if (flat) min(art.w * 1.6f, width / 2f - backs - art.w / 2f - m) else art.w * .62f, max(0f, dy), flat)
     }
 
     override fun lay(): List<Spot> = buildList {
@@ -133,7 +133,7 @@ class BridgeStage(k: Kit, look: Look, private val host: BridgeHost) : Stage(k, l
                 }
             }
         }
-        fan(0, height - art.h * (if (g.phase == Bridge.Phase.BID) 1 - sunk(height) else 1f) - m, -lift)
+        fan(0, height - art.h * (if (g.phase == Bridge.Phase.BID) 1 - sunk(width, height) else 1f) - m, -lift)
         g.trick.forEachIndexed { i, c ->
             val p = (g.leader + i) and 3
             val x = mid.x - art.w / 2f; val y = mid.y - art.h / 2f
@@ -336,23 +336,42 @@ class BidPanel(private val k: Kit, private val host: BridgeHost) : LinearLayout(
     private fun TextView.mark(on: Boolean) { background = if (on) k.sunken(2, Color.WHITE) else k.raised(); isSelected = on }
 }
 
-/** The table, with the bidding panel over the part of it above the person's cards. */
+/** The table, with the bidding panel over the part of it above the person's cards, and a strip of tips along the bottom. */
 @SuppressLint("ViewConstructor")
 class BridgeDesk(private val k: Kit, private val stage: BridgeStage, private val panel: BidPanel) : ViewGroup(k.context) {
-    init { addView(stage); addView(panel) }
+    internal val strip = k.text("", 14.5f, bold = false).apply {
+        gravity = Gravity.CENTER; setBackgroundColor(0xFFFFFFD8.toInt()); setPadding(k.dp(10), k.dp(3), k.dp(10), k.dp(3))
+        setAutoSizeTextTypeUniformWithConfiguration(9, 15, 1, android.util.TypedValue.COMPLEX_UNIT_DIP)
+        accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
+    }
+    /** What to say to someone new to the game, or null for no strip. */
+    var tip: String? = null
+        set(v) {
+            if (v == field) return
+            val same = (v == null) == (field == null)
+            field = v
+            strip.text = Sign.of(v ?: "")
+            if (!same) requestLayout()
+        }
+    init { addView(stage); addView(panel); addView(strip) }
+    /** Less on a low screen, and nothing on the lowest, where the cards need all of it. */
+    private fun stripHeight(w: Int, h: Int) = if (tip == null || h < k.dp(230)) 0 else k.dp(if (h <= w) 36 else if (h < k.dp(420)) 52 else 60)
     private fun View.exactly(w: Int, h: Int) = measure(MeasureSpec.makeMeasureSpec(max(0, w), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(max(0, h), MeasureSpec.EXACTLY))
     override fun onMeasure(ws: Int, hs: Int) {
-        val w = MeasureSpec.getSize(ws); val h = MeasureSpec.getSize(hs); val gap = k.dp(6)
+        val w = MeasureSpec.getSize(ws); val all = MeasureSpec.getSize(hs); val gap = k.dp(6)
+        val h = all - stripHeight(w, all)
+        strip.exactly(w, all - h)
         stage.exactly(w, h)
         val room = stage.handTop(w, h) - gap
         val wide = w > h && room < k.dp(300)
         panel.wide = wide; panel.squeeze(room)
         panel.exactly(min(w - 2 * gap, k.dp(if (wide) 860 else 460)), min(room, k.dp(440)))
-        setMeasuredDimension(w, h)
+        setMeasuredDimension(w, all)
     }
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
-        stage.layout(0, 0, r - l, b - t)
-        val x = (r - l - panel.measuredWidth) / 2; val y = (stage.handTop(r - l, b - t) - panel.measuredHeight + k.dp(6)) / 2
+        val h = stage.measuredHeight
+        stage.layout(0, 0, r - l, h); strip.layout(0, h, r - l, b - t)
+        val x = (r - l - panel.measuredWidth) / 2; val y = (stage.handTop(r - l, h) - panel.measuredHeight + k.dp(6)) / 2
         panel.layout(x, y, x + panel.measuredWidth, y + panel.measuredHeight)
     }
 }

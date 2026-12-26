@@ -128,9 +128,9 @@ class Talk(val dealer: Int) {
 
     private fun natural(c: Int): Rule = when {
         c == Call.PASS -> Rule(c, "Nothing more to say")
-        c == Call.DOUBLE -> Rule(c, "For penalties", ask = Ask.PENALTY)
+        c == Call.DOUBLE -> Rule(c, "Expects them to fail", ask = Ask.PENALTY)
         c == Call.REDOUBLE -> Rule(c, "Strong", 10)
-        Call.strain(c) == Call.NT -> Rule(c, "To play")
+        Call.strain(c) == Call.NT -> Rule(c, "Wants to play this")
         else -> { val s = Call.strain(c); Rule(c, "Long ${name(s)}", min = lens(s to if (Call.level(c) > 2) 6 else 5)) }
     }
 
@@ -187,7 +187,7 @@ class Talk(val dealer: Int) {
 
         fun openings() {
             val seat = calls.size
-            fun flat(level: Int, lo: Int, hi: Int) = add(Rule(bid(level, Call.NT), "$lo to $hi points, even shape", lo, hi, lens(0 to 2, 1 to 2, 2 to 2, 3 to 2), most(0 to 6, 1 to 6, 2 to 5, 3 to 5), Count.HIGH, ask = Ask.NOTRUMP) { balanced })
+            fun flat(level: Int, lo: Int, hi: Int) = add(Rule(bid(level, Call.NT), "$lo to $hi points, cards spread evenly", lo, hi, lens(0 to 2, 1 to 2, 2 to 2, 3 to 2), most(0 to 6, 1 to 6, 2 to 5, 3 to 5), Count.HIGH, ask = Ask.NOTRUMP) { balanced })
             add(Rule(bid(2, 0), "Very strong: 22 points or more, any shape", 22, count = Count.HIGH, ask = Ask.STRONG, forces = 1))
             add(Rule(bid(2, 0), "Very strong: 22 points or more, any shape", 20, count = Count.HIGH, ask = Ask.STRONG, forces = 1) { long >= 23 && shape[0] >= 6 && defence >= 4 })
             flat(2, 20, 21); flat(1, 15, 17)
@@ -201,7 +201,7 @@ class Talk(val dealer: Int) {
             if (seat < 3) {
                 for (s in 3 downTo 0) add(Rule(bid(4, s), "8 or more ${name(s)} and a weak hand", 4, 14, lens(s to 8), count = Count.LONG) { hcp <= 10 && s >= 2 })
                 for (s in 3 downTo 0) add(Rule(bid(3, s), "7 ${name(s)} and a weak hand", 7, 13, lens(s to 7), most(s to 8)) { hcp in 4..10 && fair(s) })
-                for (s in 3 downTo 1) add(Rule(bid(2, s), "Weak two: 6 good ${name(s)}, 5 to 10 points", 7, 13, lens(s to 6), most(s to 7), ask = Ask.WEAK) { hcp in 5..10 && fair(s) && (2..3).none { it != s && len[it] >= 4 } })
+                for (s in 3 downTo 1) add(Rule(bid(2, s), "6 good ${name(s)}, 5 to 10 points", 7, 13, lens(s to 6), most(s to 7), ask = Ask.WEAK) { hcp in 5..10 && fair(s) && (2..3).none { it != s && len[it] >= 4 } })
             }
             add(Rule(Call.PASS, "Fewer than 12 points", 0, 12))
         }
@@ -218,11 +218,11 @@ class Talk(val dealer: Int) {
             if (s >= 2) {
                 val o = 5 - s
                 add(Rule(bid(2, 4), "Game or more, with 4 or more ${name(s)}", 13, 37, lens(s to 4), count = Count.SUPPORT, suit = s, ask = Ask.RAISE, forces = 2, agree = s))
-                add(Rule(bid(4, s), "5 ${name(s)}, few points but good shape", 5, 11, lens(s to 5), count = Count.SUPPORT, suit = s, agree = s) { hcp <= 9 && shape[3] <= 1 })
+                add(Rule(bid(4, s), "5 ${name(s)}, few points, and very few cards of some other suit", 5, 11, lens(s to 5), count = Count.SUPPORT, suit = s, agree = s) { hcp <= 9 && shape[3] <= 1 })
                 add(Rule(bid(3, s), "10 to 12 points with ${name(s)}: asks for game", 10, 12, lens(s to 3), count = Count.SUPPORT, suit = s, agree = s))
                 add(Rule(bid(2, s), "6 to 9 points with 3 or more ${name(s)}", 6, 9, lens(s to 3), count = Count.SUPPORT, suit = s, agree = s))
                 if (o == 3) add(Rule(bid(1, 3), "4 or more spades, 6 points or more", 6, 37, lens(3 to 4), forces = 1) { longest(0..3) == 3 || hcp < 11 || len[3] >= len.max() })
-                add(Rule(bid(3, 4), "15 to 17 points, even shape, 2 ${name(s)}", 15, 17, lens(s to 2, 0 to 2, 1 to 2), most(s to 2), Count.HIGH) { balanced })
+                add(Rule(bid(3, 4), "15 to 17 points, cards spread evenly, 2 ${name(s)}", 15, 17, lens(s to 2, 0 to 2, 1 to 2), most(s to 2), Count.HIGH) { balanced })
                 for (n in (if (s == 3) listOf(2, 1, 0) else listOf(1, 0))) add(Rule(bid(2, n), "${if (n == 2) 5 else 4} or more ${name(n)}, 11 points or more", 11, 37, lens(n to if (n == 2) 5 else 4), forces = 1) {
                     longest((0..3).filter { it != s && it < s }.let { l -> if (len[2] < 5) l.filter { it != 2 } else l }.ifEmpty { listOf(n) }) == n })
                 add(Rule(bid(1, 4), "6 to 10 points, fewer than 3 ${name(s)}", 6, 11, max = most(s to 3, 3 to if (s == 2) 3 else 13), count = Count.HIGH))
@@ -236,13 +236,13 @@ class Talk(val dealer: Int) {
                     if (n == 1) (hcp >= 12 || (len[2] < 4 && len[3] < 4)) && len[1] == best || l.none { it >= 2 }
                     else (if (best >= 5) l.last { len[it] == best } else l.first { it >= 2 }) .let { b -> if (b == 1) l.firstOrNull { it >= 2 } ?: 1 else b } == n
                 }))
-                add(Rule(bid(3, 4), "13 to 15 points, even shape", 13, 15, lens(0 to 2, 1 to 2, 2 to 2, 3 to 2), most(2 to 3, 3 to 3), Count.HIGH) { balanced })
-                add(Rule(bid(2, 4), "11 or 12 points, even shape: asks for game", 11, 12, lens(0 to 2, 1 to 2, 2 to 2, 3 to 2), most(2 to 3, 3 to 3), Count.HIGH) { balanced })
+                add(Rule(bid(3, 4), "13 to 15 points, cards spread evenly", 13, 15, lens(0 to 2, 1 to 2, 2 to 2, 3 to 2), most(2 to 3, 3 to 3), Count.HIGH) { balanced })
+                add(Rule(bid(2, 4), "11 or 12 points, cards spread evenly: asks for game", 11, 12, lens(0 to 2, 1 to 2, 2 to 2, 3 to 2), most(2 to 3, 3 to 3), Count.HIGH) { balanced })
                 if (s == 1) add(Rule(bid(2, 0), "4 or more clubs, 11 points or more", 11, 37, lens(0 to 4), forces = 1))
                 add(Rule(bid(3, s), "10 to 12 points with ${name(s)}: asks for game", 10, 12, lens(s to 5), most(2 to 3, 3 to 3), agree = s))
                 add(Rule(bid(2, s), "6 to 9 points with ${name(s)}", 6, 9, lens(s to if (s == 0) 5 else 4), most(2 to 3, 3 to 3), agree = s) { !balanced || len[s] >= 5 })
-                add(Rule(bid(1, 4), "6 to 10 points, no major suit of 4", 6, 11, max = most(2 to 3, 3 to 3), count = Count.HIGH))
-                add(Rule(bid(3, 4), "Enough for game, no major suit of 4", 13, 18, max = most(2 to 3, 3 to 3), count = Count.HIGH))
+                add(Rule(bid(1, 4), "6 to 10 points, without 4 hearts or 4 spades", 6, 11, max = most(2 to 3, 3 to 3), count = Count.HIGH))
+                add(Rule(bid(3, 4), "Enough for game, without 4 hearts or 4 spades", 13, 18, max = most(2 to 3, 3 to 3), count = Count.HIGH))
             }
             add(Rule(Call.PASS, "Fewer than 6 points", 0, 6))
         }
@@ -259,7 +259,7 @@ class Talk(val dealer: Int) {
                 val majors = (2..3).filter { it != s && it != o }
                 if (Call.level(over) <= 3 && majors.isNotEmpty()) {
                     val lo = listOf(6, 8, 10)[Call.level(over) - 1]
-                    add(Rule(Call.DOUBLE, "Takeout: ${majors.joinToString(" and ") { "4 " + name(it) }}, $lo points or more", lo, 37, lens(*majors.map { it to 4 }.toTypedArray()), ask = Ask.NEGATIVE, forces = 1) {
+                    add(Rule(Call.DOUBLE, "${majors.joinToString(" and ") { "4 " + name(it) }}, $lo points or more", lo, 37, lens(*majors.map { it to 4 }.toTypedArray()), ask = Ask.NEGATIVE, forces = 1) {
                         // A five card suit that can be bid is better bid, if strong enough.
                         majors.none { len[it] >= 5 && (low(it) == 1 || hcp >= 11) } && len[s] < if (s >= 2) 3 else 6
                     })
@@ -278,11 +278,11 @@ class Talk(val dealer: Int) {
                 add(Rule(bid(l, s), "${if (l == 2) "6 to 9" else "8 to 12"} points with ${name(s)}", if (l == 2) 6 else 8, if (l == 2) 9 else 12, lens(s to need), count = Count.SUPPORT, suit = s, agree = s))
             }
             if (o in 0..3) {
-                add(Rule(bid(3, 4), "Game, with ${name(o)} stopped", 13, 18, count = Count.HIGH) { stops(o) && shape[3] >= 1 })
-                if (low(4) <= 2) add(Rule(bid(2, 4), "11 or 12 points, ${name(o)} stopped", 11, 12, count = Count.HIGH) { stops(o) && shape[3] >= 1 })
-                if (low(4) == 1) add(Rule(bid(1, 4), "7 to 10 points, ${name(o)} stopped", 7, 10, count = Count.HIGH) { stops(o) && shape[3] >= 1 })
-                add(Rule(Call.DOUBLE, "Takeout: values, but nothing better to bid", 10, 37, count = Count.HIGH, ask = Ask.NEGATIVE, forces = 1) { Call.level(over) <= 3 })
-            } else if (o == 4) add(Rule(Call.DOUBLE, "For penalties: 10 points or more", 10, 37, count = Count.HIGH, ask = Ask.PENALTY))
+                add(Rule(bid(3, 4), "Game, with a high card in ${name(o)}", 13, 18, count = Count.HIGH) { stops(o) && shape[3] >= 1 })
+                if (low(4) <= 2) add(Rule(bid(2, 4), "11 or 12 points, a high card in ${name(o)}", 11, 12, count = Count.HIGH) { stops(o) && shape[3] >= 1 })
+                if (low(4) == 1) add(Rule(bid(1, 4), "7 to 10 points, a high card in ${name(o)}", 7, 10, count = Count.HIGH) { stops(o) && shape[3] >= 1 })
+                add(Rule(Call.DOUBLE, "10 points or more, but nothing better to bid", 10, 37, count = Count.HIGH, ask = Ask.NEGATIVE, forces = 1) { Call.level(over) <= 3 })
+            } else if (o == 4) add(Rule(Call.DOUBLE, "Expects them to fail: 10 points or more", 10, 37, count = Count.HIGH, ask = Ask.PENALTY))
             add(Rule(Call.PASS, "Not enough to bid", 0, 10))
         }
         private fun toWeak(level: Int, s: Int) {
@@ -295,7 +295,7 @@ class Talk(val dealer: Int) {
                 add(Rule(bid(4, s), "Game with ${name(s)}", 5, 14, lens(s to if (level == 2) 4 else 3), agree = s) { hcp in 5..14 && shape[3] <= 1 })
             }
             if (level == 2) {
-                add(Rule(bid(2, 4), "Asks how good the weak two is", 15, 37, count = Count.HIGH, ask = Ask.WEAK, forces = 1))
+                add(Rule(bid(2, 4), "Asks how good that hand is", 15, 37, count = Count.HIGH, ask = Ask.WEAK, forces = 1))
                 for (n in 3 downTo 0) if (n != s) add(Rule(bid(low(n), n), "5 or more ${name(n)}, 14 points or more", 15, 37, lens(n to 5), forces = 1) { hcp >= 13 && len[s] < 3 && good(n) })
                 add(Rule(bid(3, s), "3 or 4 ${name(s)}, to get in the way", 5, 14, lens(s to 3), agree = s) { len[s] >= 4 || shape[3] <= 1 || calls.last() != Call.PASS })
             } else add(Rule(bid(3, 4), "Enough for game", 17, 22, count = Count.HIGH) { (0..3).all { it == s || stops(it) } })
@@ -326,8 +326,8 @@ class Talk(val dealer: Int) {
                 add(Rule(bid(3, s), "6 good ${name(s)}, 16 points or more", 17, 23, lens(s to 6), forces = 2))
                 for (m in 3 downTo 0) if (m != s && m != n) add(Rule(bid(low(m), m), "4 or more ${name(m)}", if (low(m) == 2 && m < s) 12 else 15, 23, lens(m to 4), forces = 1) { low(m) == 2 && (m < s || hcp >= 15) || low(m) == 3 && hcp >= 15 })
                 add(Rule(bid(3, n), "4 ${name(n)}", 12, 23, lens(n to 4), agree = n, forces = 1))
-                add(Rule(bid(3, 4), "18 or 19 points, even shape", 18, 19, count = Count.HIGH) { balanced })
-                add(Rule(bid(2, 4), "12 to 14 points, even shape", 12, 14, lens(0 to 2, 1 to 2, 2 to 2, 3 to 2), count = Count.HIGH) { balanced && (len[s] == 5 || s < 2) })
+                add(Rule(bid(3, 4), "18 or 19 points, cards spread evenly", 18, 19, count = Count.HIGH) { balanced })
+                add(Rule(bid(2, 4), "12 to 14 points, cards spread evenly", 12, 14, lens(0 to 2, 1 to 2, 2 to 2, 3 to 2), count = Count.HIGH) { balanced && (len[s] == 5 || s < 2) })
                 add(Rule(bid(2, s), "5 or more ${name(s)}, 12 to 16 points", 12, 17, lens(s to 5)))
                 add(Rule(bid(2, 4), "12 to 14 points", 11, 16, count = Count.HIGH, vague = true))
                 add(Rule(bid(3, n), "3 or more ${name(n)}", 12, 23, lens(n to 3), agree = n))
@@ -335,8 +335,8 @@ class Talk(val dealer: Int) {
         }
         /** Describing the rest of an opening hand after a cheap answer in [n]. */
         private fun own(s: Int, n: Int, forced: Boolean) {
-            add(Rule(bid(2, 4), "18 or 19 points, even shape", 18, 19, lens(0 to 2, 1 to 2, 2 to 2, 3 to 2), count = Count.HIGH) { balanced })
-            if (n == 4) add(Rule(Call.PASS, "12 to 14 points, even shape", 12, 15, lens(0 to 2, 1 to 2, 2 to 2, 3 to 2), count = Count.HIGH) { balanced })
+            add(Rule(bid(2, 4), "18 or 19 points, cards spread evenly", 18, 19, lens(0 to 2, 1 to 2, 2 to 2, 3 to 2), count = Count.HIGH) { balanced })
+            if (n == 4) add(Rule(Call.PASS, "12 to 14 points, cards spread evenly", 12, 15, lens(0 to 2, 1 to 2, 2 to 2, 3 to 2), count = Count.HIGH) { balanced })
             // A second suit: a jump shows game, and one above the first at the two level shows extra strength.
             for (m in 3 downTo 0) if (m != s && m != n) {
                 val l = low(m)
@@ -349,7 +349,7 @@ class Talk(val dealer: Int) {
             for (m in 3 downTo 0) if (m != s && m != n && low(m) == 2 && m < s) add(Rule(bid(2, m), "4 or more ${name(m)}, 12 to 17 points", 12, 19, lens(m to 4, s to if (s == 1) 4 else 5)) { len[s] < 6 || len[m] >= 5 })
             if (low(s) == 2) add(Rule(bid(2, s), "6 or more ${name(s)}, 12 to 15 points", 12, 17, lens(s to 6)))
             if (forced) {
-                if (low(4) == 1) add(Rule(bid(1, 4), "12 to 14 points, even shape", 11, 14, lens(0 to 2, 1 to 2, 2 to 2, 3 to 2), count = Count.HIGH) { len[s] < 6 })
+                if (low(4) == 1) add(Rule(bid(1, 4), "12 to 14 points, cards spread evenly", 11, 14, lens(0 to 2, 1 to 2, 2 to 2, 3 to 2), count = Count.HIGH) { len[s] < 6 })
                 if (n in 2..3 && low(n) == 2) add(Rule(bid(2, n), "3 ${name(n)}, 12 to 15 points", 12, 16, lens(n to 3), agree = n) { shape[3] <= 1 })
                 if (low(s) == 2) add(Rule(bid(2, s), "5 or more ${name(s)}, 12 to 15 points", 12, 17, lens(s to 5), vague = true))
                 if (low(4) == 1) add(Rule(bid(1, 4), "12 to 14 points", 12, 17, count = Count.HIGH, vague = true))
@@ -366,7 +366,7 @@ class Talk(val dealer: Int) {
             val now = Call.strain(top); val high = Call.level(top)
             if (s == 4 || open == bid(2, 0) && level == 2) {
                 if (s == 4 && top == open && level == 1) {
-                    add(Rule(Call.DOUBLE, "For penalties: as strong as the no trump", 15 - less / 2, 37, count = Count.HIGH, ask = Ask.PENALTY) { hcp >= 16 || shape[0] >= 5 })
+                    add(Rule(Call.DOUBLE, "Expects them to fail: as strong as the 1NT bid", 15 - less / 2, 37, count = Count.HIGH, ask = Ask.PENALTY) { hcp >= 16 || shape[0] >= 5 })
                     for (m in 3 downTo 0) add(Rule(bid(low(m), m), "5 or more good ${name(m)}, 10 to 16 points", 11, 18, lens(m to 5)) { hcp >= 9 && (len[m] >= 6 || good(m) && shape[1] >= 4) && longest() == m })
                 }
                 add(Rule(Call.PASS, "Nothing to say", 0, 16))
@@ -378,12 +378,12 @@ class Talk(val dealer: Int) {
             // One no trump.
             if (theirSuits.size == 1) {
                 val nt = low(4)
-                if (nt == 1) add(Rule(bid(1, 4), if (late) "11 to 15 points, even shape" else "15 to 18 points, even shape, ${name(s)} stopped", if (late) 11 else 15, if (late) 15 else 18, lens(0 to 2, 1 to 2, 2 to 2, 3 to 2), count = Count.HIGH, ask = Ask.NONE) { balanced && stops(s) })
-                if (nt == 2 && level == 2) add(Rule(bid(2, 4), "15 to 18 points, even shape, ${name(s)} stopped", 15, 18, lens(0 to 2, 1 to 2, 2 to 2, 3 to 2), count = Count.HIGH) { balanced && stops(s) })
-                if (nt == 3 && level == 3) add(Rule(bid(3, 4), "To play, with ${name(s)} stopped", 16, 23, count = Count.HIGH) { stops(s) && (balanced || shape[0] >= 6) })
+                if (nt == 1) add(Rule(bid(1, 4), if (late) "11 to 15 points, cards spread evenly" else "15 to 18 points, cards spread evenly, a high card in ${name(s)}", if (late) 11 else 15, if (late) 15 else 18, lens(0 to 2, 1 to 2, 2 to 2, 3 to 2), count = Count.HIGH, ask = Ask.NONE) { balanced && stops(s) })
+                if (nt == 2 && level == 2) add(Rule(bid(2, 4), "15 to 18 points, cards spread evenly, a high card in ${name(s)}", 15, 18, lens(0 to 2, 1 to 2, 2 to 2, 3 to 2), count = Count.HIGH) { balanced && stops(s) })
+                if (nt == 3 && level == 3) add(Rule(bid(3, 4), "Wants to play this, with a high card in ${name(s)}", 16, 23, count = Count.HIGH) { stops(s) && (balanced || shape[0] >= 6) })
             }
             // Too strong for anything else.
-            if (high <= 4) add(Rule(Call.DOUBLE, "Takeout: asks for your best suit", 18, 37, ask = Ask.TAKEOUT, forces = 1, count = Count.HIGH))
+            if (high <= 4) add(Rule(Call.DOUBLE, "Asks for your best suit", 18, 37, ask = Ask.TAKEOUT, forces = 1, count = Count.HIGH))
             for (m in 3 downTo 0) {
                 if (m in theirSuits) continue
                 val l = low(m)
@@ -398,7 +398,7 @@ class Talk(val dealer: Int) {
                     } && !(short() && len[m] == 5 && m < 2 && hcp >= 12)
                 })
             }
-            if (high <= 4 && now < 4 || high == 1) add(Rule(Call.DOUBLE, "Takeout: asks for your best suit, $lo points or more", lo, 37,
+            if (high <= 4 && now < 4 || high == 1) add(Rule(Call.DOUBLE, "Asks for your best suit, $lo points or more", lo, 37,
                 IntArray(4) { if (it in theirSuits) 0 else 3 }, IntArray(4) { if (it in theirSuits) 3 else 5 }, Count.HIGH, ask = Ask.TAKEOUT, forces = 1) { short() && high <= if (hcp >= 15) 4 else 3 })
             add(Rule(Call.PASS, "Nothing to say", 0, 16 - less))
         }
@@ -415,14 +415,14 @@ class Talk(val dealer: Int) {
             }
             if (s >= 2) {
                 add(Rule(bid(4, s), "Game with ${name(s)}", listOf(14, 12, 9, 9)[min(l, 4) - 1], 25, lens(s to 3), count = Count.SUPPORT, suit = s, agree = s))
-                add(Rule(bid(4, s), "5 ${name(s)} and good shape", 6, 13, lens(s to 5), count = Count.SUPPORT, suit = s, agree = s) { shape[3] <= 1 })
+                add(Rule(bid(4, s), "5 ${name(s)} and very few cards of some other suit", 6, 13, lens(s to 5), count = Count.SUPPORT, suit = s, agree = s) { shape[3] <= 1 })
             }
             if (low(s) <= 2) add(Rule(bid(3, s), "11 to 13 points with ${name(s)}: asks for game", 11, 13, lens(s to 3), count = Count.SUPPORT, suit = s, agree = s))
             if (low(s) <= 3) add(Rule(bid(low(s), s), "${if (low(s) == 2) "6 to 10" else "8 to 12"} points with ${name(s)}", if (low(s) == 2) 6 else 8, if (low(s) == 2) 10 else 13, lens(s to 3), count = Count.SUPPORT, suit = s, agree = s))
-            add(Rule(bid(3, 4), "Game, with their suit stopped", 15, 25, count = Count.HIGH) { stopped() })
+            add(Rule(bid(3, 4), "Game, with a high card in their suit", 15, 25, count = Count.HIGH) { stopped() })
             for (m in 3 downTo 0) if (m != s && m !in theirSuits) { val n = low(m); if (n <= 3) add(Rule(bid(n, m), "5 or more ${name(m)}, ${7 + 2 * n} points or more", 7 + 2 * n, 18, lens(m to 5), forces = if (n == 3) 1 else 0) { longest((0..3).filter { it !in theirSuits && it != s }) == m && (fair(m) || len[m] >= 6) }) }
-            if (low(4) <= 2) add(Rule(bid(2, 4), "12 to 14 points, their suit stopped", 12, 14, count = Count.HIGH) { stopped() && len[s] >= 1 })
-            if (low(4) == 1) add(Rule(bid(1, 4), "8 to 11 points, their suit stopped", 8, 11, count = Count.HIGH) { stopped() && len[s] >= 1 })
+            if (low(4) <= 2) add(Rule(bid(2, 4), "12 to 14 points, a high card in their suit", 12, 14, count = Count.HIGH) { stopped() && len[s] >= 1 })
+            if (low(4) == 1) add(Rule(bid(1, 4), "8 to 11 points, a high card in their suit", 8, 11, count = Count.HIGH) { stopped() && len[s] >= 1 })
             add(Rule(Call.PASS, "Nothing to add", 0, 12))
         }
 
@@ -436,7 +436,7 @@ class Talk(val dealer: Int) {
                     val l = Call.level(r.call)
                     add(Rule(bid(l, 2), "4 hearts, perhaps 4 spades too", min = lens(2 to 4), ask = Ask.WAITING))
                     add(Rule(bid(l, 3), "4 spades", min = lens(3 to 4), max = most(2 to 3), ask = Ask.WAITING))
-                    add(Rule(bid(l, 1), "No major suit of 4", max = most(2 to 3, 3 to 3), ask = Ask.WAITING))
+                    add(Rule(bid(l, 1), "Without 4 hearts or 4 spades", max = most(2 to 3, 3 to 3), ask = Ask.WAITING))
                 }
                 Ask.TRANSFER -> if (clear) {
                     val l = Call.level(r.call); val s = r.suit
@@ -455,7 +455,7 @@ class Talk(val dealer: Int) {
                 }
                 Ask.WEAK -> if (clear && r.call == bid(2, 4)) {
                     val s = named[me].first()
-                    add(Rule(bid(3, 4), "The best weak two: a solid suit", 10, 13, lens(s to 6)) { hcp >= 8 && points(s) >= 9 })
+                    add(Rule(bid(3, 4), "The best hand of its kind, with a very strong suit", 10, 13, lens(s to 6)) { hcp >= 8 && points(s) >= 9 })
                     for (n in 3 downTo 0) if (n != s) add(Rule(bid(3, n), "8 to 10 points, with something in ${name(n)}", 10, 13, lens(s to 6), forces = 1, ask = Ask.WAITING) { hcp >= 8 && points(n) >= 3 && n < s || hcp >= 9 && points(n) >= 3 })
                     add(Rule(bid(3, s), "5 to 7 points", 7, 11, lens(s to 6)))
                 }
@@ -478,7 +478,7 @@ class Talk(val dealer: Int) {
             val ask = max(0, 25 - k.hi).let { if (l == 1) game - 2 else it }
             if (l > 2) { slams(k); add(Rule(bid(4, 3), "6 spades", 0, 8, lens(3 to 6))); add(Rule(bid(4, 2), "6 hearts", 0, 8, lens(2 to 6))); add(Rule(Call.PASS, "Happy with that", 0, 32 - k.lo)); return }
             // A long major and enough for game opposite two or more: ask with a transfer all the same.
-            for (s in 3 downTo 2) add(Rule(bid(l + 1, s - 1), "A transfer: 5 or more ${name(s)}. Partner bids ${name(s)}", 0, 37, lens(s to 5), suit = s, ask = Ask.TRANSFER, forces = 1) { longest(2..3) == s })
+            for (s in 3 downTo 2) add(Rule(bid(l + 1, s - 1), "Really shows 5 or more ${name(s)}. Partner now bids ${name(s)}", 0, 37, lens(s to 5), suit = s, ask = Ask.TRANSFER, forces = 1) { longest(2..3) == s })
             add(Rule(bid(l + 1, 0), "Asks for 4 hearts or 4 spades", max(ask, 1), 37, count = Count.HIGH, ask = Ask.STAYMAN, forces = 1) { (len[2] == 4 || len[3] == 4) && (hcp >= ask) })
             slams(k)
             if (l == 1) add(Rule(bid(2, 3), "A weak hand with 6 clubs or 6 diamonds. Partner bids 3${sign(0)}", 0, 7, ask = Ask.RELAY, forces = 1) { max(len[0], len[1]) >= 6 && hcp < ask })
@@ -489,15 +489,15 @@ class Talk(val dealer: Int) {
         }
         private fun slams(k: Known) {
             add(Rule(bid(7, 4), "Enough for all the tricks", 37 - k.lo, 40, count = Count.HIGH))
-            add(Rule(bid(6, 4), "Enough for a small slam", 33 - k.lo, 36 - k.lo, count = Count.HIGH) { balanced || shape[0] >= 5 })
-            add(Rule(bid(4, 4), "Asks for a small slam if you have the most points", 31 - k.lo, 32 - k.lo, count = Count.HIGH, ask = Ask.NONE) { balanced })
+            add(Rule(bid(6, 4), "Enough for 12 tricks", 33 - k.lo, 36 - k.lo, count = Count.HIGH) { balanced || shape[0] >= 5 })
+            add(Rule(bid(4, 4), "Asks for 12 tricks if you have the most points", 31 - k.lo, 32 - k.lo, count = Count.HIGH, ask = Ask.NONE) { balanced })
         }
         /** Partner opened no trumps, and the other side came in. */
         private fun overNoTrump() {
             for (s in 3 downTo 2) add(Rule(bid(4, s), "6 ${name(s)} and enough for game", 11, 17, lens(s to 6)))
             for (s in 3 downTo 2) if (low(s) <= 3) add(Rule(bid(3, s), "5 or more ${name(s)}, enough for game", 11, 20, lens(s to 5), forces = 2) { hcp >= 9 && longest(2..3) == s })
             add(Rule(bid(3, 4), "Enough for game", 10, 16, count = Count.HIGH) { stopped() })
-            add(Rule(Call.DOUBLE, "For penalties", 9, 20, count = Count.HIGH, ask = Ask.PENALTY) { theirSuits.all { len[it] >= 3 } })
+            add(Rule(Call.DOUBLE, "Expects them to fail", 9, 20, count = Count.HIGH, ask = Ask.PENALTY) { theirSuits.all { len[it] >= 3 } })
             for (s in 3 downTo 0) if (low(s) == 2) add(Rule(bid(2, s), "5 or more ${name(s)}, not enough for game", 5, 10, lens(s to 5)))
             add(Rule(bid(2, 4), "8 or 9 points", 8, 9, count = Count.HIGH) { stopped() })
             add(Rule(Call.PASS, "Nothing to add", 0, 10))
@@ -511,18 +511,18 @@ class Talk(val dealer: Int) {
             when (r.ask) {
                 Ask.STAYMAN -> {
                     if (s >= 2) {
-                        add(Rule(bid(4, 4), "Asks how many aces, for a slam in ${name(s)}", 33 - k.lo, 37, lens(s to 4), count = Count.SUPPORT, suit = s, ask = Ask.ACES, forces = 1, agree = s))
+                        add(Rule(bid(4, 4), "Asks how many aces, to try for 12 tricks in ${name(s)}", 33 - k.lo, 37, lens(s to 4), count = Count.SUPPORT, suit = s, ask = Ask.ACES, forces = 1, agree = s))
                         add(Rule(bid(4, s), "Game with 4 ${name(s)}", game, 32 - k.lo, lens(s to 4), count = Count.SUPPORT, suit = s, agree = s))
                         if (l == 2) add(Rule(bid(3, s), "4 ${name(s)}: asks for game", game - 2, game - 1, lens(s to 4), count = Count.SUPPORT, suit = s, agree = s))
                     }
                     slams(k)
                     add(Rule(bid(3, 4), if (s == 2) "Enough for game, with 4 spades" else "Enough for game", game, 32 - k.lo, if (s == 2) lens(3 to 4) else lens(), count = Count.HIGH))
                     if (l == 2) add(Rule(bid(2, 4), if (s == 2) "8 or 9 points, with 4 spades" else "8 or 9 points", game - 2, game - 1, if (s == 2) lens(3 to 4) else lens(), count = Count.HIGH))
-                    add(Rule(Call.PASS, "To play", 0, game - 1))
+                    add(Rule(Call.PASS, "Wants to play this", 0, game - 1))
                 }
                 Ask.TRANSFER -> {
                     val t = r.suit
-                    add(Rule(bid(4, 4), "Asks how many aces, for a slam in ${name(t)}", 33 - k.lo, 37, lens(t to 6), count = Count.LONG, suit = t, ask = Ask.ACES, forces = 1, agree = t))
+                    add(Rule(bid(4, 4), "Asks how many aces, to try for 12 tricks in ${name(t)}", 33 - k.lo, 37, lens(t to 6), count = Count.LONG, suit = t, ask = Ask.ACES, forces = 1, agree = t))
                     add(Rule(bid(4, t), "6 or more ${name(t)}, enough for game", game, 33 - k.lo, lens(t to 6), agree = t))
                     if (l == 2) add(Rule(bid(3, t), "6 ${name(t)}: asks for game", game - 2, game - 1, lens(t to 6), agree = t))
                     slams(k)
@@ -539,7 +539,7 @@ class Talk(val dealer: Int) {
                     fun Holding.all() = aces + if (n == 0 && aces == 0) 4 else n
                     val strain = if (t in 0..3) t else 4
                     add(Rule(bid(7, strain), "All the aces, and enough for every trick", 37 - k.lo, 40) { all() == 4 })
-                    add(Rule(bid(6, strain), "Enough aces for a small slam", 0, 40) { all() >= 3 })
+                    add(Rule(bid(6, strain), "Enough aces for 12 tricks", 0, 40) { all() >= 3 })
                     if (strain == s && l == 5) add(Rule(Call.PASS, "Two aces are missing"))
                     add(Rule(bid(low(strain), strain), "Two aces are missing"))
                 }
@@ -547,8 +547,8 @@ class Talk(val dealer: Int) {
             }
             // The opener's own second bid after the waiting answer.
             if (calls[before] == bid(2, 0) && answer == bid(2, 1)) {
-                add(Rule(bid(2, 4), "22 to 24 points, even shape", 22, 24, lens(0 to 2, 1 to 2, 2 to 2, 3 to 2), count = Count.HIGH, ask = Ask.NOTRUMP) { balanced })
-                add(Rule(bid(3, 4), "25 to 27 points, even shape", 25, 27, lens(0 to 2, 1 to 2, 2 to 2, 3 to 2), count = Count.HIGH, ask = Ask.NOTRUMP) { balanced })
+                add(Rule(bid(2, 4), "22 to 24 points, cards spread evenly", 22, 24, lens(0 to 2, 1 to 2, 2 to 2, 3 to 2), count = Count.HIGH, ask = Ask.NOTRUMP) { balanced })
+                add(Rule(bid(3, 4), "25 to 27 points, cards spread evenly", 25, 27, lens(0 to 2, 1 to 2, 2 to 2, 3 to 2), count = Count.HIGH, ask = Ask.NOTRUMP) { balanced })
                 for (m in 3 downTo 0) add(Rule(bid(low(m), m), "5 or more ${name(m)}, enough for game", 22, 37, lens(m to 5), forces = 2) { longest() == m })
                 for (m in 3 downTo 0) add(Rule(bid(low(m), m), "4 or more ${name(m)}, enough for game", 22, 37, lens(m to 4), forces = 2) { longest() == m })
             }
@@ -561,10 +561,10 @@ class Talk(val dealer: Int) {
             val best: Holding.() -> Int = { others.maxByOrNull { len[it] * 10 + if (it >= 2) 11 else 0 }!! }
             if (s < 4 && clear) add(Rule(Call.PASS, "Strong ${name(s)}: let them play it", 6, 20, lens(s to 5)) { points(s) >= 5 && good(s) && len[s] + Call.level(top) >= 6 })
             for (m in 3 downTo 2) if (m in others) add(Rule(bid(4, m), "4 or more ${name(m)}, enough for game", 12, 25, lens(m to 4), count = Count.LONG) { best() == m && hcp >= 11 })
-            add(Rule(bid(3, 4), "Enough for game, their suit stopped", 13, 25, count = Count.HIGH) { stopped() && best() < 2 || stopped() && len[best()] < 4 })
+            add(Rule(bid(3, 4), "Enough for game, a high card in their suit", 13, 25, count = Count.HIGH) { stopped() && best() < 2 || stopped() && len[best()] < 4 })
             for (m in 3 downTo 0) if (m in others && low(m) + 1 <= 3) add(Rule(bid(low(m) + 1, m), "4 or more ${name(m)}, 9 to 11 points", 9, 12, lens(m to 4)) { best() == m })
-            if (low(4) <= 2) add(Rule(bid(2, 4), "11 or 12 points, their suit stopped", 11, 12, count = Count.HIGH) { stopped() })
-            if (low(4) == 1) add(Rule(bid(1, 4), "7 to 10 points, their suit stopped", 7, 10, count = Count.HIGH) { stopped() && (best() < 2 || len[best()] < 4) })
+            if (low(4) <= 2) add(Rule(bid(2, 4), "11 or 12 points, a high card in their suit", 11, 12, count = Count.HIGH) { stopped() })
+            if (low(4) == 1) add(Rule(bid(1, 4), "7 to 10 points, a high card in their suit", 7, 10, count = Count.HIGH) { stopped() && (best() < 2 || len[best()] < 4) })
             if (!clear) { // they bid again, so there is no need to
                 for (m in others.reversed()) if (low(m) <= 3) add(Rule(bid(low(m), m), "4 or more ${name(m)}, some points", if (low(m) >= 3) 8 else 6, 12, lens(m to 4)) { best() == m })
                 add(Rule(Call.PASS, "Nothing to say", 0, 9))
@@ -583,8 +583,8 @@ class Talk(val dealer: Int) {
                 if (low(m) + 1 < 4) add(Rule(bid(low(m) + 1, m), "4 ${name(m)}, 15 to 17 points", 15, 17, lens(m to 4), count = Count.SUPPORT, suit = m, agree = m))
                 if (low(m) < 4) add(Rule(bid(low(m), m), "4 ${name(m)}", 12, 17, lens(m to 4), count = Count.SUPPORT, suit = m, agree = m))
             }
-            add(Rule(bid(3, 4), "18 points or more, their suit stopped", 18, 23, count = Count.HIGH) { stopped() })
-            if (low(4) < 3) add(Rule(bid(low(4), 4), "12 to 14 points, their suit stopped", if (low(4) == 2) 14 else 12, if (low(4) == 2) 17 else 14, count = Count.HIGH) { balanced && stopped() })
+            add(Rule(bid(3, 4), "18 points or more, a high card in their suit", 18, 23, count = Count.HIGH) { stopped() })
+            if (low(4) < 3) add(Rule(bid(low(4), 4), "12 to 14 points, a high card in their suit", if (low(4) == 2) 14 else 12, if (low(4) == 2) 17 else 14, count = Count.HIGH) { balanced && stopped() })
             if (low(s) <= 3) add(Rule(bid(low(s), s), "6 or more ${name(s)}", 12, 17, lens(s to 6)))
             for (m in 0..3) if (m != s && m !in theirSuits && low(m) <= 3) add(Rule(bid(low(m), m), "4 ${name(m)}", 12, 17, lens(m to 4)) { m < s || low(m) == 1 || hcp >= 15 })
             if (low(s) <= 3) add(Rule(bid(low(s), s), "5 or more ${name(s)}", 12, 17, lens(s to 5)))
@@ -617,12 +617,12 @@ class Talk(val dealer: Int) {
             if (partnerBid && k.lo > 0) {
                 // Slams first.
                 if (g >= 0 || strain != 4) for (s in fits) if (level <= 4 && top < bid(4, 4) && said?.ask != Ask.ACES) {
-                    add(Rule(bid(4, 4), "Asks how many aces, for a slam in ${name(s)}", 33 - k.lo, 40, lens(s to if (s == g) max(3, i.min[s]) else need(s)), count = if (s == g && i.min[s] < 5) Count.SUPPORT else Count.LONG, suit = s, ask = Ask.ACES, forces = 1, agree = s) { shape[3] >= 1 && hcp >= 12 || hcp + k.lo >= 30 })
-                    if (s == g || k.min[s] >= 5) add(Rule(bid(6, s), "Enough for a small slam in ${name(s)}", 34 - k.lo, 40, lens(s to max(3, need(s))), count = Count.LONG, suit = s, agree = s) { shape[3] == 0 })
+                    add(Rule(bid(4, 4), "Asks how many aces, to try for 12 tricks in ${name(s)}", 33 - k.lo, 40, lens(s to if (s == g) max(3, i.min[s]) else need(s)), count = if (s == g && i.min[s] < 5) Count.SUPPORT else Count.LONG, suit = s, ask = Ask.ACES, forces = 1, agree = s) { shape[3] >= 1 && hcp >= 12 || hcp + k.lo >= 30 })
+                    if (s == g || k.min[s] >= 5) add(Rule(bid(6, s), "Enough for 12 tricks in ${name(s)}", 34 - k.lo, 40, lens(s to max(3, need(s))), count = Count.LONG, suit = s, agree = s) { shape[3] == 0 })
                 }
                 if (!quiet || strain == 4 || g < 0) {
-                    add(Rule(bid(6, 4), "Enough for a small slam", 33 - k.lo, 40, count = Count.HIGH) { shape[3] >= 1 && stopped() })
-                    if (ourBid && strain == 4 && level < 4 && last == pard) add(Rule(bid(4, 4), "Asks for a small slam if you have the most points", 31 - k.lo, 32 - k.lo, count = Count.HIGH) { balanced })
+                    add(Rule(bid(6, 4), "Enough for 12 tricks", 33 - k.lo, 40, count = Count.HIGH) { shape[3] >= 1 && stopped() })
+                    if (ourBid && strain == 4 && level < 4 && last == pard) add(Rule(bid(4, 4), "Asks for 12 tricks if you have the most points", 31 - k.lo, 32 - k.lo, count = Count.HIGH) { balanced })
                 }
                 // Partner asked for a slam in no trumps.
                 if (ourBid && top == bid(4, 4) && last == pard && said?.ask == Ask.NONE) {
@@ -672,7 +672,7 @@ class Talk(val dealer: Int) {
                 for (s in fits) if (s < 2 && room(s, 5)) {
                     val n = if (s == g) max(3, i.min[s]) else max(need(s), 8 - k.min[s])
                     add(Rule(bid(5, s), "Game in ${name(s)}", want(s) - has, 40, lens(s to n), suit = s, agree = s) { shape[3] <= 1 })
-                    if (low(s) <= 4 && (game[side] || must) && !(ourBid && strain == s)) add(Rule(bid(low(s), s), "Support for ${name(s)}", 0, 40, lens(s to n), agree = s, forces = if (game[side]) 2 else 0))
+                    if (low(s) <= 4 && (game[side] || must) && !(ourBid && strain == s)) add(Rule(bid(low(s), s), "Likes your ${name(s)}", 0, 40, lens(s to n), agree = s, forces = if (game[side]) 2 else 0))
                 }
             }
             if (partnerBid && ourBid && k.lo > 0 && !atGame && low(4) <= 3) add(Rule(bid(3, 4), "Enough for game", 25 - has, 32 - k.lo, count = Count.HIGH, vague = true) { stopped() || theirSuits.isEmpty() })
@@ -681,7 +681,7 @@ class Talk(val dealer: Int) {
                 // Say something natural, as cheaply as possible.
                 val shown = named[me].filter { it < 4 }
                 for (s in mineLong.reversed()) if (s in shown && low(s) <= 4) add(Rule(bid(low(s), s), "${i.min[s] + 1} or more ${name(s)}", i.lo, i.hi, lens(s to i.min[s] + 1), forces = if (game[side]) 2 else 0) { len[s] >= 6 })
-                for (s in fits) if (k.min[s] >= 4 && low(s) <= 4) add(Rule(bid(low(s), s), "Support for ${name(s)}", i.lo, i.hi, lens(s to need(s)), agree = s))
+                for (s in fits) if (k.min[s] >= 4 && low(s) <= 4) add(Rule(bid(low(s), s), "Likes your ${name(s)}", i.lo, i.hi, lens(s to need(s)), agree = s))
                 for (s in mineLong) if (s !in shown && s !in named[pard] && low(s) <= 3) add(Rule(bid(low(s), s), "4 or more ${name(s)}", i.lo, i.hi, lens(s to 4), forces = 1) { longest(mineLong.filter { it !in shown && it !in named[pard] }) == s })
                 if (low(4) <= 3) add(Rule(bid(low(4), 4), "Nothing more to show", i.lo, i.hi) { stopped() })
                 for (s in fits) if (low(s) <= 5) add(Rule(bid(low(s), s), "Going back to ${name(s)}", i.lo, i.hi, lens(s to 7 - min(5, k.min[s])), agree = -1))
@@ -707,12 +707,12 @@ class Talk(val dealer: Int) {
                 if (doubled) for (s in (3 downTo 0).filter { it !in theirSuits }) if (low(s) <= 3) add(Rule(bid(low(s), s), "5 or more ${name(s)}, too strong to bid it at once", 18, 37, lens(s to 5)) { hcp >= 17 && longest((0..3).filter { it !in theirSuits }) == s })
                 if (partnerBid || i.lo >= 11) {
                     // They look to be too high.
-                    add(Rule(Call.DOUBLE, "For penalties", max(0, 24 - total), 40, count = Count.HIGH, ask = Ask.PENALTY) {
+                    add(Rule(Call.DOUBLE, "Expects them to fail", max(0, 24 - total), 40, count = Count.HIGH, ask = Ask.PENALTY) {
                         val trumps = if (strain < 4) (if (len[strain] >= 4) 1.0 else 0.0) + (if (len[strain] >= 5) 1.0 else 0.0) else .5
                         level >= 3 && defence + trumps + total / 11.0 >= 13 - (level + 6) + 1 + .7
                     })
                 }
-                if (level >= 4) add(Rule(Call.DOUBLE, "For penalties", ask = Ask.PENALTY) {
+                if (level >= 4) add(Rule(Call.DOUBLE, "Expects them to fail", ask = Ask.PENALTY) {
                     val trumps = if (strain < 4 && len[strain] >= 4) (if (points(strain) >= 4) 2.0 else 1.0) else 0.0
                     defence + trumps >= 13 - (level + 6) + 1.2
                 })

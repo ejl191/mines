@@ -32,7 +32,7 @@ The app opens on a Games window. Hold a game's icon there to give it one of its 
 | Rodent's Revenge | Windows Entertainment Pack 2 | 50 levels, five speeds, cats, cheese, sinkholes, mousetraps and yarn, high scores |
 | InkBall | Windows Vista | 20 boards in five difficulties, coloured walls, bricks to win and put down, high scores |
 | Chess | Windows Entertainment Pack 4 and Chess Titans | Ten levels, playing white or black, two players, hints, undo, list of moves |
-| Bridge | The rules of contract bridge | A computer partner and two computer opponents, rubbers or games of four deals, what every call means, hints, undo, claiming, three skill levels, score sheet, statistics |
+| Bridge | The rules of contract bridge | A computer partner and two computer opponents, rubbers or games of four deals, a 12 page guide for people who have never played, tips on every turn, what every call means, hints, undo, claiming, three skill levels, score sheet, statistics |
 
 The rules, scoring and menus follow the originals as closely as could be checked. These are this app's own: JezzBall's points and time limits, every Taipei layout but the turtle, every Klotski level but Red Donkey (a much older puzzle), all the levels of Rodent's Revenge and InkBall with their points and times, and the way the phone plays Chess, Tic Tac Drop and Bridge. Five of Pegged's seven patterns are from memory, so they may differ. All the pictures are drawn for this app; none of Microsoft's art or sound is used.
 
@@ -86,6 +86,7 @@ The touch tests save a picture of each screen in `android/build/shots`.
 | `Backup.kt` | Backups, as text with a checksum |
 | `Bidding.kt`, `BridgeMind.kt`, `Solver.kt` | How the phone plays Bridge: its bidding rules, its card play, and what a deal is worth with every card in view |
 | `BridgeTable.kt` | The Bridge table, the bidding panel, and suit signs in text |
+| `BridgeLessons.kt`, `BridgeTips.kt` | Bridge for beginners: the guide, and what to do next in plain words |
 | `CardActivity.kt`, `Stage.kt` | What the card games share: moving cards, dragging and dropping |
 | `CardArt.kt`, `TileArt.kt`, `Art.kt` | Pixel art |
 | `BoardView.kt` | The minefield: drawing, zoom, panning and touch |

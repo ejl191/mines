@@ -242,3 +242,53 @@ class BridgeMindTest {
         assertEquals(13, BridgeMind().perfect(g)); assertNotNull(BridgeMind().rest(g))
     }
 }
+
+/** What the tips say is true, on many deals. */
+class BridgeTipsTest {
+    companion object {
+        /** Every tip seen while playing hands at random. */
+        val all by lazy { HashSet<String>().also { seen -> play(60) { _, t -> seen += t } } }
+        fun play(deals: Int, each: (Bridge, String) -> Unit) {
+            val r = Random(31); val mind = BridgeMind(1, Random(4))
+            repeat(deals) {
+                val g = Bridge(random = r)
+                fun mine(p: Int) = p == 0 || p == 2 && g.contract?.side == 0
+                while (g.phase == Bridge.Phase.BID) { each(g, BridgeTips.of(g, ::mine)); g.call(Talk.of(g.dealer, g.calls).choose(Holding(g.hands[g.bidder])).call) }
+                while (g.phase == Bridge.Phase.PLAY) {
+                    each(g, BridgeTips.of(g, ::mine))
+                    if (g.trick.size == 4) g.take() else g.play(if (it % 2 == 0) g.legal(g.turn).random(r) else mind.choose(g, BridgeMind.Skill.BEGINNER, 60_000, 5_000))
+                }
+            }
+        }
+    }
+    @Test fun `tips say what is so`() {
+        val kinds = HashMap<String, Int>(); fun kind(s: String) = kinds.merge(s, 1, Int::plus)
+        play(150) { g, t ->
+            assertTrue(t.isNotEmpty() && t.length < 190 && t.endsWith("."))
+            if (g.phase == Bridge.Phase.BID) {
+                if (g.bidder == 0) assertEquals(t, Talk.of(g.dealer, g.calls).choose(Holding(g.hands[0])).call == Call.PASS, "press Pass" in t)
+                return@play
+            }
+            val p = g.turn; val k = g.contract!!; val yours = p == 0 || p == 2 && k.side == 0
+            fun after(c: Card) = Bridge.load(g.save())!!.also { it.play(c) }
+            if (g.trick.size == 4) { val o = Bridge.load(g.save())!!; if (o.trick.size == 4) o.take(); kind("won"); assertEquals(t, o.won[0] > g.won[0], "for your team" in t) }
+            else if (yours && g.trick.isNotEmpty()) {
+                val can = g.legal(p); val led = g.trick[0].suit; val follows = can[0].suit == led
+                assertEquals(t, follows, "must play a" in t); assertEquals(t, !follows, "any card may be played" in t)
+                val good = can.any { after(it).taker == p }; val ours = g.taker and 1 == 0
+                if ("None of them can beat" in t || "none can win" in t) { kind("none"); assertFalse(t, good) }
+                if ("Beat the" in t || "To win, beat" in t || "A trump (" in t) { kind("beat"); assertTrue(t, good && !ours) }
+                if ("team is winning" in t) { kind("ours"); assertTrue(t, ours) }
+            } else if (yours && "still has" in t) {
+                kind("trumps"); val left = (g.hands[1] + g.hands[3]).count { it.suit.ordinal == k.strain }
+                assertTrue("$t but $left", " $left trump" in t)
+            }
+        }
+        for (s in listOf("won", "none", "beat", "ours", "trumps")) assertTrue("$s: ${kinds[s]}", (kinds[s] ?: 0) > 20)
+    }
+    @Test fun `the hand in the lessons is what they say it is`() {
+        val h = Holding(BridgeLessons.HAND.split(' ').map { Card(Suit.entries.first { s -> s.name[0] == it[1] }, "A23456789TJQK".indexOf(it[0]) + 1) })
+        assertEquals(13, h.cards.distinct().size); assertEquals(14, h.hcp); assertEquals(5, h.len[3])
+        val best = Talk.of(0, emptyList()).choose(h).call; assertEquals(1, Call.level(best)); assertEquals(3, Call.strain(best))
+    }
+}

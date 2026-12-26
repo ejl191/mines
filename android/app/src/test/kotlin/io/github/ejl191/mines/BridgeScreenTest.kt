@@ -12,7 +12,7 @@ class BridgeScreenTest : TableTest<BridgeActivity>() {
     private val g get() = a.game
     private fun until(what: String, ok: () -> Boolean) { var n = 0; while (!ok() && n++ < 2500) { Thread.sleep(4); idle(60) }; assertTrue(what, ok()) }
     private fun put(game: String?, more: android.content.SharedPreferences.Editor.() -> Unit = {}) {
-        prefs("bridge").edit().putBoolean("met", true).putInt("pace", 2).putInt("skill", 0).apply { if (game != null) putString("game", game) }.apply(more).commit(); start(BridgeActivity::class.java)
+        prefs("bridge").edit().putBoolean("taught", true).putInt("pace", 2).putInt("skill", 0).apply { if (game != null) putString("game", game) }.apply(more).commit(); start(BridgeActivity::class.java)
     }
     private fun again() { c.pause().stop().destroy(); start(BridgeActivity::class.java) }
     private val yours get() = g.phase == Bridge.Phase.BID && g.bidder == 0 || g.phase == Bridge.Phase.PLAY && g.trick.size < 4 && a.mine(g.turn) && !a.table.sweeping && g.hands[g.turn].size > 1
@@ -34,14 +34,14 @@ class BridgeScreenTest : TableTest<BridgeActivity>() {
         assertEquals("4H", "${Call.level(g.calls[6])}${"CDHSN"[Call.strain(g.calls[6])]}"); shot("brlong"); insidePanel()
         press("Undo"); assertEquals(4, g.calls.size); press("2"); press("hearts"); press("Bid 2 hearts"); until("again") { g.calls.size == 8 }; pass(); until("West leads") { g.played.isNotEmpty() && yours }; idle(600)
         assertEquals(Contract(4, 2, 0, 0), g.contract); assertEquals(2, g.turn); shot("brdummy"); allFaces()
-        assertTrue(says("4\u2665 by you")); assertTrue(says("Tricks: we 0, they 0"))
+        assertTrue(says("4\u2665 by you")); assertTrue(says("Tricks: we 0 of 10, they 0"))
         // Dummy has to follow suit.
         g.hands[2].firstOrNull { it !in g.legal(2) }?.let { play(it); assertEquals(1, g.played.size); assertTrue(says("You must follow suit")) }
         press("Hint"); until("a hint") { a.table.marked.isNotEmpty() }; shot("brhint"); val best = g.hands[2].first { it.id in a.table.marked }; play(best); assertEquals(2, g.played.size); assertTrue(a.table.marked.isEmpty())
         until("own turn") { yours }; idle(400); press("Undo"); assertEquals("back to dummy's card", 1, g.played.size); until("ready") { yours && named("Undo").isEnabled || g.played.size == 1 }
         var n = 0
         while (g.phase == Bridge.Phase.PLAY && n++ < 40) { until("a turn") { yours || g.phase != Bridge.Phase.PLAY }; if (!yours) break; idle(200); if (g.hands[g.turn].size == 7 && g.trick.isNotEmpty()) shot("brplay"); play(g.legal(g.turn)[0]) }
-        until("the result") { dialogs() }; idle(300); until("all is worked out") { says("been seen:", inDialog) && !says("...", inDialog) }; shot("brresult", inDialog)
+        until("the result") { dialogs() }; idle(300); until("all is worked out") { says("play by everyone:", inDialog) && !says("...", inDialog) }; shot("brresult", inDialog)
         assertEquals(1, g.results.size); assertEquals(1, prefs("bridge").getInt("deals.RUBBER", 0)); assertEquals(1, prefs("bridge").getInt("ours.RUBBER", 0))
         val first = dialog; press("Score", inDialog); shot("brscore", inDialog); press("OK", inDialog); press("Next deal", first.window!!.decorView); idle(300); assertEquals(Bridge.Phase.BID, g.phase); assertEquals(1, g.dealer); assertEquals(1, g.results.size)
         val at = g.save(); again(); assertEquals(1, g.results.size); assertEquals(at.substringBeforeLast('|').split('|')[2], g.save().split('|')[2])
@@ -56,7 +56,7 @@ class BridgeScreenTest : TableTest<BridgeActivity>() {
     @Test fun `defending, with dummy at the side`() {
         put(kept(theirs, 1, calls("1S P 3S P 4S P P P"))); idle(600)
         assertEquals("partner leads", 2, g.turn); until("the person plays last") { yours && g.played.isNotEmpty() }; idle(500); shot("brdefend"); allFaces()
-        assertTrue(says("4\u2660 by West")); val had = g.hands[0].size
+        assertTrue(says("4\u2660 by West")); assertTrue(says("they 0 of 10")); val had = g.hands[0].size
         menu("Game", "The bidding..."); press("Partner: Pass", inDialog); shot("brauction", inDialog); press("OK", inDialog); idle(300)
         play(g.legal(0)[0]); assertEquals(had - 1, g.hands[0].size); until("the next turn") { yours }; idle(400); shot("brdefend2"); allFaces()
         menu("Game", "Last trick..."); shot("brlast", inDialog); press("OK", inDialog)
@@ -68,7 +68,7 @@ class BridgeScreenTest : TableTest<BridgeActivity>() {
         val sure = "AKQ.AKQ.AKQ.AKQJ 543.543.5432.543 J62.J62.JT9.T962 T987.T987.876.87"
         put(kept(sure, 0, calls("6N P P P"), results = "0,${Contract(3, 4, 0, 0).code},9,0,0,0;1,${Contract(4, 3, 0, 1).code},9,1,0,0"))
         until("a lead") { yours }; idle(300); play(g.legal(2)[0]); until("own turn") { yours }; play(g.legal(0)[0]); until("a new trick") { yours && g.trick.isEmpty() }; idle(200)
-        menu("Game", "Claim the rest"); until("it is over") { g.phase == Bridge.Phase.OVER }; until("the result") { dialogs() }; idle(200); assertEquals(13, g.results.last().tricks); until("all is worked out") { says("been seen: 13", inDialog) }; shot("brrubber", inDialog); assertTrue(says("You won the rubber", inDialog))
+        menu("Game", "Claim the rest"); until("it is over") { g.phase == Bridge.Phase.OVER }; until("the result") { dialogs() }; idle(200); assertEquals(13, g.results.last().tricks); until("all is worked out") { says("play by everyone: 13", inDialog) }; shot("brrubber", inDialog); assertTrue(says("You won the rubber", inDialog))
         val first = dialog; press("Score", inDialog); shot("brsheet", inDialog); press("OK", inDialog); assertEquals(1, prefs("bridge").getInt("wins.RUBBER", 0)); assertEquals(1, prefs("bridge").getInt("slams.RUBBER", 0))
         press("New rubber", first.window!!.decorView); idle(200); assertTrue(g.results.isEmpty()); menu("Phone", "Statistics..."); shot("brstats", inDialog); press("OK", inDialog)
         menu("Game", "New game of four deals"); if (dialogs()) press("Yes", inDialog); idle(200); assertEquals(Bridge.Kind.FOUR, g.kind); menu("Game", "Score sheet..."); shot("brfour0", inDialog); press("OK", inDialog)
@@ -81,18 +81,48 @@ class BridgeScreenTest : TableTest<BridgeActivity>() {
         put(kept(ours, 2, calls("4H P P P"))) { putBoolean("partner", true) }; until("everyone plays by themselves") { g.phase == Bridge.Phase.DONE }; until("the result") { dialogs() }; idle(200); assertEquals(2, g.results[0].contract!!.declarer); press("Next deal", inDialog)
         menu("Skill", "Expert"); assertEquals(2, prefs("bridge").getInt("skill", 0)); press("Skill"); shot("brskill", popup.contentView); popup.dismiss(); press("Game"); shot("brgame", popup.contentView); popup.dismiss()
         press("Phone"); shot("brphone", popup.contentView); popup.dismiss(); menu("Phone", "Speed..."); press("Slow", inDialog); press("OK", inDialog); assertEquals(0, prefs("bridge").getInt("pace", 1))
-        for ((n, h) in listOf("How to play", "Bidding", "Scoring", "About Bridge...").withIndex()) { menu("Help", h); shot("brhelp$n", inDialog); press("OK", inDialog) }
+        for ((n, h) in listOf("What the words mean", "Buttons and menus", "Bidding in detail", "Scoring in detail", "About Bridge...").withIndex()) { menu("Help", h); shot("brhelp$n", inDialog); press("OK", inDialog) }
     }
     @Test fun `four deals on one sheet`() {
         val done = "0,${Contract(3, 4, 0, 0).code},9,0,0,0;1,0,0,2,0,0;1,${Contract(4, 3, 1, 1).code},8,2,0,0;2,${Contract(2, 0, 0, 3).code},9,1,0,0"
         put(kept(ours, 3, calls("P 1N P P P"), "FOUR", done)); menu("Game", "Score sheet..."); shot("brfour", inDialog); assertTrue(says("1NT by you", inDialog) || says("3NT by you =", inDialog)); press("OK", inDialog); assertEquals(3, g.vulnerable)
     }
-    @Test fun `the first time`() { start(BridgeActivity::class.java); idle(300); assertTrue(says("You and partner", inDialog)); press("OK", inDialog); again(); idle(300); assertFalse(dialogs()) }
+    /** Every page fits its window across, and is about what its title says. */
+    private fun lessons(name: String) {
+        start(BridgeActivity::class.java); idle(300)
+        for (n in 1..12) {
+            assertTrue("page $n", says("$n of 12", inDialog)); shot("$name$n", inDialog)
+            for (v in views(inDialog)) if (v is TextView && v.isShown && v.layout != null) assertTrue("${v.text} is cut off", v.layout.height <= v.height - v.paddingTop - v.paddingBottom + 1)
+            press(if (n < 12) "Next" else "Play", inDialog); idle(50)
+        }
+        assertFalse(dialogs())
+    }
+    @Test fun `the first time`() {
+        lessons("brlesson"); again(); idle(300); assertFalse("only once", dialogs())
+        // It opens where it was left, and the first page can be closed.
+        menu("Help", "How to play"); press("Next", inDialog); assertTrue(says("The best of the four cards wins", inDialog)); assertTrue(views(inDialog).any { it.contentDescription?.endsWith("Partner wins.") == true })
+        press("Next", inDialog); assertTrue(views(inDialog).any { it.contentDescription?.endsWith("East wins.") == true }); press("Next", inDialog); assertTrue(views(inDialog).any { it.contentDescription?.endsWith("You win.") == true })
+        dialog.dismiss(); idle(); menu("Help", "How to play"); assertTrue(says("4 of 12", inDialog)); repeat(3) { press("Back", inDialog) }; press("Close", inDialog); assertFalse(dialogs())
+    }
+    @Test @Config(qualifiers = SMALL, sdk = [26]) fun `the first time on a small old phone`() = lessons("brmlesson")
+    @Test @Config(qualifiers = SIDE) fun `the first time lying down`() = lessons("brslesson")
+
+    /** The longest tips there are still fit their strip at a size that can be read. */
+    private fun strip(name: String, least: Float) {
+        put(kept(ours)); idle(300); assertTrue(says("You have 16 points")); val s = a.desk.strip; val d = a.resources.displayMetrics.density
+        val all = BridgeTipsTest.all.sortedByDescending { it.length }.take(40); assertTrue(all.size == 40)
+        for (t in all) { a.desk.tip = t; idle(20); assertTrue("$t: ${s.textSize / d}", s.textSize / d >= least); assertTrue("$t is cut off", s.layout.height <= s.height - s.paddingTop - s.paddingBottom + 1) }
+        shot(name); menu("Help", "Tips while playing"); idle(100); assertEquals(0, s.height); assertFalse(prefs("bridge").getBoolean("tips", true))
+        menu("Help", "Tips while playing"); idle(100); assertTrue(s.height > 0)
+    }
+    @Test fun `tips fit`() = strip("brtip", 12f)
+    @Test @Config(qualifiers = SMALL, sdk = [26]) fun `tips fit on a small old phone`() = strip("brmtip", 11f)
+    @Test @Config(qualifiers = SIDE) fun `tips fit lying down`() = strip("brstip", 11f)
     @Test fun `with large print`() { put(kept(ours, 0, calls("4H P P P"))) { putBoolean("big", true) }; until("a lead") { yours }; idle(500); shot("brbig"); allFaces() }
 
     /** The panel, and dummy in every place. */
     private fun sizes(name: String) {
-        put(kept(ours, 0, calls("1N P 2C P 2H P 4H P"))); idle(300); shot("${name}bid"); insidePanel(); c.pause().stop().destroy()
+        put(kept(ours, 0, calls("1N P 2C P 2H P 4H P"))); idle(300); shot("${name}bid"); insidePanel(); assertTrue("room for the last bids", views(a.panel).first { it is android.widget.ScrollView }.height >= 38 * a.resources.displayMetrics.density); c.pause().stop().destroy()
         put(kept(ours, 0, calls("4H P P P"))); until("a lead") { yours }; idle(500); shot("${name}north"); allFaces(); play(g.legal(2)[0]); until("own turn") { yours }; idle(400); shot("${name}north2"); allFaces(); c.pause().stop().destroy()
         put(kept(theirs, 1, calls("4S P P P"))); until("a turn") { yours && g.played.isNotEmpty() }; idle(500); shot("${name}east"); allFaces(); c.pause().stop().destroy()
         val (s, w, n, e) = theirs.split(' '); put(kept("$s $e $n $w", 3, calls("4S P P P"))); until("the person leads") { yours }; play(g.legal(0)[0]); until("a turn") { yours }; idle(500); shot("${name}west"); allFaces()

@@ -186,6 +186,7 @@ class HeartsActivity : CardActivity(R.string.hearts, "hearts", false), HeartsSta
     private val helpMenu = listOf(
         Item("How to play") {
             guide("Finish with the fewest points. Every heart you take costs 1, and the queen of spades costs 13.",
+                "A trick" to "One round of four cards: everyone plays one, in turn. The highest card of the suit that was played first wins the trick, and its player takes all four cards.",
                 "Passing" to "Before each hand, choose three cards to pass: left, then right, then across. The fourth hand has no passing.",
                 "Playing" to "Tap a card, or slide along your hand and let go. You must follow suit if you can. The highest card of the suit that was led takes the trick.",
                 "First trick" to "The two of clubs leads. No hearts or queen of spades on this one.",
