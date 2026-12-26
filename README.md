@@ -1,6 +1,6 @@
 # Mines and the other classic games
 
-Windows 3.1 style games made for phones: Minesweeper, Solitaire, Hearts, FreeCell, Spider, Reversi, Black Jack, JezzBall, TriPeaks, TetraVex and Taipei.
+Windows 3.1 style games made for phones: Minesweeper, Solitaire, Hearts, FreeCell, Spider, Reversi, Black Jack, JezzBall, TriPeaks, TetraVex, Taipei, Golf, Tut's Tomb, Pegged, Klotski, Tic Tac Drop, Rodent's Revenge, InkBall and Chess.
 
 - **`android/`** is the native Android app, in Kotlin with nothing outside Android itself. It needs Android 8 or later and has no internet permission.
 - **The rest of this folder** is an earlier web version of Minesweeper alone, in plain HTML, CSS and JavaScript.
@@ -24,8 +24,16 @@ The app opens on a Games window. Hold a game's icon there to give it one of its 
 | TriPeaks | Windows Entertainment Pack 3 | Playing for money that carries on from deal to deal, statistics |
 | TetraVex | Windows Entertainment Pack 3 | Boards from 2 by 2 to 6 by 6, best times |
 | Taipei | Windows Entertainment Pack 1 | The turtle and three more layouts, numbered games that can all be cleared, hints, unlimited undo |
+| Golf | Windows Entertainment Pack 1 | Seven columns of five, nothing on a king, unlimited undo, fewest and average cards left |
+| Tut's Tomb | Windows Entertainment Pack 2 | Pairs that make 13, dealing three at a time as often as you like, hints, unlimited undo |
+| Pegged | Windows Entertainment Pack 1 | Seven patterns from Cross to Solitaire, unlimited undo, the best result for each |
+| Klotski | Windows Entertainment Pack 3 | 24 levels, each with the fewest moves that will do, unlimited undo, your best results |
+| Tic Tac Drop | Windows Entertainment Pack 4 | Three shapes of grid from 4 by 4 to 9 by 9; three, four or five in a line; three skill levels or two players |
+| Rodent's Revenge | Windows Entertainment Pack 2 | 50 levels, five speeds, cats, cheese, sinkholes, mousetraps and yarn, high scores |
+| InkBall | Windows Vista | 20 boards in five difficulties, coloured walls, bricks to win and put down, high scores |
+| Chess | Windows Entertainment Pack 4 and Chess Titans | Ten levels, playing white or black, two players, hints, undo, list of moves |
 
-The rules, scoring and menus follow the originals as closely as could be checked. JezzBall's points and time limits, and every Taipei layout but the turtle, are this app's own. All the pictures are drawn for this app; none of Microsoft's art or sound is used.
+The rules, scoring and menus follow the originals as closely as could be checked. These are this app's own: JezzBall's points and time limits, every Taipei layout but the turtle, every Klotski level but Red Donkey (a much older puzzle), all the levels of Rodent's Revenge and InkBall with their points and times, and the way the phone plays Chess and Tic Tac Drop. Five of Pegged's seven patterns are from memory, so they may differ. All the pictures are drawn for this app; none of Microsoft's art or sound is used.
 
 ## Playing on a phone
 
@@ -42,6 +50,14 @@ The rules, scoring and menus follow the originals as closely as could be checked
 | TriPeaks | Tap a card or the deck |
 | TetraVex | Drag tiles, or tap one and then its place; drag an empty square to slide them all |
 | Taipei | Tap two tiles; pinch to look closer |
+| Golf | Tap a column or the deck |
+| Tut's Tomb | Tap a king, or two cards that make 13; tap the deck to deal three |
+| Pegged | Drag a peg over its neighbour, or tap it and then a lit hole |
+| Klotski | Drag blocks; they follow your finger round corners |
+| Tic Tac Drop | Tap a column, or slide along and let go |
+| Rodent's Revenge | Swipe in the room and hold to keep going, or use the eight keys |
+| InkBall | Draw with a finger; hold still on an empty square to put down a brick |
+| Chess | Drag a piece, or tap it and then where it should go |
 
 Card games can use large print cards, from the Phone menu. Statistics are there too, unless the original had them in its Game menu.
 
@@ -59,11 +75,12 @@ The touch tests save a picture of each screen in `android/build/shots`.
 
 | File | What is in it |
 | --- | --- |
-| `Game.kt`, `Solitaire.kt`, `Hearts.kt`, `FreeCell.kt`, `Spider.kt`, `Reversi.kt`, `BlackJack.kt`, `JezzBall.kt`, `TriPeaks.kt`, `TetraVex.kt`, `Taipei.kt`, `Cards.kt` | The rules, with no Android in them |
+| `Game.kt`, `Solitaire.kt`, `Hearts.kt`, `FreeCell.kt`, `Spider.kt`, `Reversi.kt`, `BlackJack.kt`, `JezzBall.kt`, `TriPeaks.kt`, `TetraVex.kt`, `Taipei.kt`, `Golf.kt`, `Tut.kt`, `Pegged.kt`, `Klotski.kt`, `TicTacDrop.kt`, `Rodent.kt`, `InkBall.kt`, `Chess.kt`, `Cards.kt` | The rules, with no Android in them |
 | `MinesActivity.kt`, `SolitaireActivity.kt` and so on | Each game on screen: table, menus, dialogs and saving |
 | `MainActivity.kt`, `Program.kt` | The Games window and its icons |
 | `WindowActivity.kt`, `Widgets.kt` | Title bars, menus, dialogs, counters and window layout |
-| `TableActivity.kt` | What the games on a table share: window, saving and statistics |
+| `TableActivity.kt` | What the games on a table share: window, saving, statistics and high scores |
+| `Scene.kt`, `LiveActivity.kt` | What the games with a board of their own share, and those that go on by themselves |
 | `Backup.kt` | Backups, as text with a checksum |
 | `CardActivity.kt`, `Stage.kt` | What the card games share: moving cards, dragging and dropping |
 | `CardArt.kt`, `TileArt.kt`, `Art.kt` | Pixel art |

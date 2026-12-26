@@ -74,6 +74,31 @@ abstract class TableActivity(private val name: Int, private val key: String) : W
         show(title, t, ok(), reset to { if (reset.text == "Really?") { clear(); fill(); reset.text = "Reset" } else reset.text = "Really?"; false })
     }
 
+    /* ---------- The best scores ---------- */
+
+    private class Best(val score: Int, val level: Int, val name: String)
+    private fun best() = (0 until PLACES).mapNotNull { n -> p.getInt("best.$n", 0).takeIf { it > 0 }?.let { Best(it, p.getInt("best.$n.level", 1), p.getString("best.$n.name", null) ?: "") } }
+    private fun setBest(all: List<Best>) = put {
+        for (n in 0 until PLACES) {
+            val b = all.getOrNull(n)
+            if (b == null) { remove("best.$n"); remove("best.$n.level"); remove("best.$n.name") }
+            else { putInt("best.$n", b.score); putInt("best.$n.level", b.level); putString("best.$n.name", b.name) }
+        }
+    }
+    protected fun showScores() = showBest("High scores", {
+        listOf(listOf("", "", "Level", "Score")) + best().mapIndexed { n, b -> listOf("${n + 1}", b.name, "${b.level}", "${b.score}") }.ifEmpty { listOf(listOf("", "Nobody yet", "", "")) }
+    }) { setBest(emptyList()) }
+    /** The game has ended. A score that is one of the best goes in the list with a name. */
+    protected fun finalScore(why: String, score: Int, level: Int, then: () -> Unit) {
+        val place = best().count { it.score >= score }
+        val text = "$why\n\nYou reached level $level and scored $score."
+        if (score > 0 && place < PLACES) askName("Game over", "$text That is one of the best $PLACES. Please type your name.") { name ->
+            setBest((best().take(place) + Best(score, level, name) + best().drop(place)).take(PLACES))
+            then()
+            showScores()
+        } else tell("Game over", text) { then() }
+    }
+
     /* ---------- Statistics, kept apart for each kind of game, such as a difficulty ---------- */
 
     protected fun got(what: String, kind: String = ALL) = p.getInt("$what.$kind", 0)
@@ -134,6 +159,7 @@ abstract class TableActivity(private val name: Int, private val key: String) : W
 
     protected companion object {
         const val ALL = "all"
+        private const val PLACES = 5
         const val GIVEN_UP = "Giving up a game you have begun counts as a loss."
     }
 }

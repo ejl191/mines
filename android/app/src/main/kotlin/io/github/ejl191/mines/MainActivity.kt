@@ -14,6 +14,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.time.LocalDate
@@ -33,14 +34,14 @@ class MainActivity : WindowActivity() {
     override fun onConfigurationChanged(c: Configuration) { super.onConfigurationChanged(c); build() }
 
     private fun build() {
-        // As many icons in a line as will fit, and as big as leaves room for them all.
+        // As many icons in a line as will fit, and as big as leaves room for them all. On the smallest phones the rest are a slide away.
         val screen = resources.configuration
         val w = screen.screenWidthDp - 18
         val n = Program.entries.size
-        val across = if (screen.screenWidthDp > screen.screenHeightDp) (n + 1) / 2 else if (w >= 480) 4 else 3
+        val across = if (screen.screenWidthDp > screen.screenHeightDp) (n + 2) / 3 else if (w >= 560) 5 else 4
         val cell = min(128, w / across)
         val room = (screen.screenHeightDp - 100) / ((n + across - 1) / across)
-        val size = Size(cell, if (room >= 132) 72 else if (room >= 104) 56 else 48, if (room >= 132) 12 else if (room >= 104) 8 else 4, if (cell >= 118) 16f else if (cell >= 112) 15f else if (cell >= 96) 13f else 11.5f)
+        val size = Size(cell, if (room >= 142 && cell >= 118) 72 else if (room >= 106) 56 else 48, if (room >= 142) 12 else if (room >= 114) 7 else 3, if (cell >= 118) 15f else if (cell >= 96) 13f else 11.5f)
         val icons = k.column().apply {
             setBackgroundColor(Color.WHITE)
             setPadding(k.dp(8), k.dp(size.pad), k.dp(8), k.dp(size.pad))
@@ -50,7 +51,7 @@ class MainActivity : WindowActivity() {
         val inside = k.column().apply {
             addView(titleBar("Games"), MATCH, k.dp(40)); addView(line(), MATCH, k.line)
             addView(menuBar(Bar("File", fileMenu), Bar("Help", helpMenu)), MATCH, k.dp(42)); addView(line(), MATCH, k.line)
-            addView(icons, MATCH, WRAP)
+            addView(ScrollView(this@MainActivity).apply { setBackgroundColor(Color.WHITE); addView(icons, MATCH, WRAP) }, LinearLayout.LayoutParams(MATCH, WRAP, 1f))
         }
         val frame = object : LinearLayout(this) {
             // The bars are as wide as the icons.
@@ -71,7 +72,7 @@ class MainActivity : WindowActivity() {
         isFocusable = true
         contentDescription = p.label
         addView(k.picture(p.draw(k.dp(size.art))), k.dp(size.art), k.dp(size.art))
-        addView(k.text(p.label, size.text).apply { setPadding(k.dp(if (size.cell < 96) 2 else 6), k.dp(4), k.dp(if (size.cell < 96) 2 else 6), k.dp(4)); k.highlight(this) }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = k.dp(size.pad / 2) })
+        addView(k.text(p.label, size.text).apply { gravity = Gravity.CENTER; setPadding(k.dp(if (size.cell < 96) 2 else 6), k.dp(4), k.dp(if (size.cell < 96) 2 else 6), k.dp(4)); k.highlight(this) }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = k.dp(size.pad / 2) })
         setOnClickListener { open(p) }
         setOnLongClickListener { pin(p); true }
     }

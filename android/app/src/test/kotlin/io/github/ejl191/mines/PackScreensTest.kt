@@ -14,11 +14,11 @@ import org.robolectric.annotation.Config
 private const val TINY_SIDE = "w533dp-h320dp-land-xhdpi"
 
 class JezzScreenTest : ScreenTest<JezzActivity>() {
-    override val touched: View get() = a.room
+    override val touched: View get() = a.scene
     private val g get() = a.game
-    private fun tap(x: Double, y: Double) { val p = a.room.point(x, y); touch(MotionEvent.ACTION_DOWN, p); idle(20); touch(MotionEvent.ACTION_UP, p) }
+    private fun tap(x: Double, y: Double) { val p = a.scene.point(x, y); touch(MotionEvent.ACTION_DOWN, p); idle(20); touch(MotionEvent.ACTION_UP, p) }
     private fun swipe(x: Double, y: Double, dx: Float, dy: Float) {
-        val p = a.room.point(x, y); val d = a.resources.displayMetrics.density * 40
+        val p = a.scene.point(x, y); val d = a.resources.displayMetrics.density * 40
         touch(MotionEvent.ACTION_DOWN, p); touch(MotionEvent.ACTION_MOVE, p.first + dx * d to p.second + dy * d); touch(MotionEvent.ACTION_UP, p.first + dx * d to p.second + dy * d)
     }
     private fun begin(atoms: String, level: Int = 1, lives: Int = 2, time: Double = 100.0, score: Int = 0, solid: String = "0".repeat(JezzBall.W * JezzBall.H)) {

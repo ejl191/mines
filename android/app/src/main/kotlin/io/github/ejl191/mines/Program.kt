@@ -18,7 +18,15 @@ enum class Program(val label: String, val screen: Class<out WindowActivity>) {
     JEZZBALL("JezzBall", JezzActivity::class.java),
     TRIPEAKS("TriPeaks", TriPeaksActivity::class.java),
     TETRAVEX("TetraVex", TetraActivity::class.java),
-    TAIPEI("Taipei", TaipeiActivity::class.java);
+    TAIPEI("Taipei", TaipeiActivity::class.java),
+    GOLF("Golf", GolfActivity::class.java),
+    TUT("Tut's Tomb", TutActivity::class.java),
+    PEGGED("Pegged", PeggedActivity::class.java),
+    KLOTSKI("Klotski", KlotskiActivity::class.java),
+    TICTACDROP("Tic Tac Drop", DropActivity::class.java),
+    RODENT("Rodent's Revenge", RodentActivity::class.java),
+    INKBALL("InkBall", InkActivity::class.java),
+    CHESS("Chess", ChessActivity::class.java);
 
     /** A 32 x 32 picture, as near to [size] as whole pixels allow, in the middle of that square. */
     fun draw(size: Int): Bitmap {
@@ -99,6 +107,75 @@ enum class Program(val label: String, val screen: Class<out WindowActivity>) {
                 box(7, 3, 29, 31, black); box(8, 4, 28, 30, 0xFF208040.toInt()); box(5, 2, 27, 29, black); box(6, 3, 26, 28, 0xFFD8D0A8.toInt())
                 box(3, 0, 25, 27, black); box(4, 1, 24, 26, 0xFFFFFBE8.toInt())
                 stamp(TileArt.DRAGON, 6 * s, 5 * s, s, red)
+            }
+            GOLF -> {
+                // A flag in a green, with a card for the course.
+                card(3, 1, 26, 30); box(5, 20, 27, 29, 0xFF20A040.toInt()); box(5, 19, 27, 20, 0xFF107028.toInt())
+                box(14, 5, 16, 25, black); for (r in 0..4) box(16, 5 + r, 18 + r * 2, 6 + r, red); for (r in 5..8) box(16, 5 + r, 34 - r * 2, 6 + r, red)
+                box(11, 24, 19, 26, black); box(21, 23, 24, 26, black); box(21, 22, 23, 25, Color.WHITE); box(20, 23, 24, 24, Color.WHITE)
+            }
+            TUT -> {
+                p.isAntiAlias = true
+                fun face(colour: Int, vararg v: Float) { p.color = colour; drawPath(android.graphics.Path().apply { moveTo(v[0] * s, v[1] * s); for (n in 2 until v.size step 2) lineTo(v[n] * s, v[n + 1] * s); close() }, p) }
+                p.color = 0xFFFFE040.toInt(); drawCircle(26f * s, 6f * s, 4.5f * s, p)
+                face(black, 14f, 1f, 32f, 30f, 0f, 30f); face(0xFFF0C860.toInt(), 14f, 3.4f, 20f, 29f, 1.8f, 29f); face(0xFFB07820.toInt(), 14f, 3.4f, 30f, 29f, 20f, 29f)
+                p.color = 0xFFA87020.toInt(); p.strokeWidth = s.toFloat() * .8f
+                for (r in listOf(9f, 14f, 19f, 24f)) { val t = (r - 3.4f) / 25.6f; drawLine((14 - 12.2f * t) * s, r * s, (14 + 6 * t) * s, r * s, p) }
+                p.isAntiAlias = false
+                box(8, 22, 13, 29, black); box(9, 21, 12, 22, black)
+            }
+            PEGGED -> {
+                box(10, 0, 22, 32, black); box(0, 10, 32, 22, black); box(11, 1, 21, 31, 0xFFC08040.toInt()); box(1, 11, 31, 21, 0xFFC08040.toInt())
+                p.isAntiAlias = true
+                for ((x, y) in listOf(16 to 6, 6 to 16, 16 to 16, 26 to 16, 16 to 26)) {
+                    if (x == 16 && y == 16) { p.color = 0xFF502808.toInt(); drawCircle(x * s + 0f, y * s + 0f, 2.6f * s, p); continue }
+                    p.color = black; drawCircle(x * s + 0f, y * s + 0f, 4.2f * s, p); p.color = 0xFF3050F0.toInt(); drawCircle(x * s + 0f, y * s + 0f, 3.4f * s, p)
+                    p.color = Color.WHITE; drawCircle((x - 1.1f) * s, (y - 1.2f) * s, 1f * s, p)
+                }
+                p.isAntiAlias = false
+            }
+            KLOTSKI -> {
+                fun block(l: Int, t: Int, r: Int, b: Int, colour: Int) { box(l, t, r, b, black); box(l + 1, t + 1, r - 1, b - 1, Color.WHITE); box(l + 2, t + 2, r - 1, b - 1, colour) }
+                box(1, 0, 31, 32, 0xFF804818.toInt()); box(3, 2, 29, 30, 0xFF282828.toInt()); box(10, 30, 22, 32, 0xFF282828.toInt())
+                block(9, 2, 23, 15, red); block(3, 2, 9, 15, 0xFF3868D8.toInt()); block(23, 2, 29, 15, 0xFF3868D8.toInt())
+                block(9, 16, 23, 22, 0xFF30A050.toInt()); block(3, 16, 9, 29, 0xFF3868D8.toInt()); block(23, 23, 29, 29, 0xFFE8C020.toInt()); block(9, 23, 15, 29, 0xFFE8C020.toInt())
+            }
+            TICTACDROP -> {
+                box(0, 4, 32, 32, black); box(1, 5, 31, 31, 0xFF2850C0.toInt())
+                p.isAntiAlias = true
+                val yellow = 0xFFFFE040.toInt(); val none = 0xFF003040.toInt()
+                for ((n, colour) in listOf(none, none, red, none, red, yellow, red, yellow, yellow).withIndex()) {
+                    val x = (6.5f + n % 3 * 9.5f) * s; val y = (9.5f + n / 3 * 8.5f) * s
+                    p.color = black; drawCircle(x, y, 4f * s, p); p.color = colour; drawCircle(x, y, 3.3f * s, p)
+                }
+                p.color = black; drawCircle(25.5f * s, 4f * s, 4f * s, p); p.color = red; drawCircle(25.5f * s, 4f * s, 3.3f * s, p)
+                p.isAntiAlias = false
+            }
+            RODENT -> {
+                // A mouse looking out, with cheese.
+                p.isAntiAlias = true
+                fun disc(x: Float, y: Float, r: Float, colour: Int) { p.color = colour; drawCircle(x * s, y * s, r * s, p) }
+                for (x in listOf(8f, 24f)) { disc(x, 8f, 7.5f, black); disc(x, 8f, 6.4f, 0xFF8090B0.toInt()); disc(x, 8.5f, 4f, 0xFFFFB0C0.toInt()) }
+                disc(16f, 17f, 11.5f, black); disc(16f, 17f, 10.4f, 0xFF8090B0.toInt())
+                for (x in listOf(11.5f, 20.5f)) { disc(x, 15f, 2.6f, Color.WHITE); disc(x + .4f, 15.4f, 1.6f, black) }
+                disc(16f, 21f, 2f, 0xFFFF7090.toInt())
+                p.isAntiAlias = false
+                for (r in 0..6) box(20 - r * 2, 24 + r, 32, 25 + r, 0xFFFFD820.toInt()); box(8, 30, 32, 32, 0xFFD0A000.toInt()); box(22, 26, 25, 28, 0xFFB08000.toInt()); box(27, 28, 29, 30, 0xFFB08000.toInt())
+            }
+            INKBALL -> {
+                box(0, 0, 32, 32, 0xFF485060.toInt()); box(2, 2, 30, 30, 0xFFF4EAD0.toInt())
+                p.isAntiAlias = true
+                fun disc(x: Float, y: Float, r: Float, colour: Int) { p.color = colour; drawCircle(x * s, y * s, r * s, p) }
+                disc(22f, 10f, 7f, 0xFF303030.toInt()); disc(22f, 10f, 6.2f, 0xFF2848D8.toInt()); disc(22f, 10f, 3.8f, black)
+                p.color = 0xFF101040.toInt(); p.strokeWidth = 2f * s; p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND
+                drawPath(android.graphics.Path().apply { moveTo(5f * s, 9f * s); cubicTo(4f * s, 20f * s, 10f * s, 27f * s, 24f * s, 27f * s) }, p)
+                p.style = Paint.Style.FILL
+                disc(12f, 18f, 5f, black); disc(12f, 18f, 4.2f, 0xFF4868FF.toInt()); disc(10.6f, 16.4f, 1.2f, Color.WHITE)
+                p.isAntiAlias = false
+            }
+            CHESS -> {
+                for (y in 0..3) for (x in 0..3) box(x * 8, y * 8, x * 8 + 8, y * 8 + 8, if ((x + y) % 2 == 0) 0xFFF0DCB4.toInt() else 0xFFB07848.toInt())
+                ChessArt.draw(this, Board.KNIGHT, true, 32f * s)
             }
             BLACK_JACK -> {
                 card(1, 1, 19, 26); rank(1, 4, 4, black); stamp(Pips.SMALL.getValue(Suit.SPADES), 4 * s, 16 * s, s, black)

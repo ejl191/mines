@@ -2,9 +2,11 @@ package io.github.ejl191.mines
 
 import android.content.Context
 import android.content.pm.ShortcutManager
+import android.graphics.Rect
 import android.view.MotionEvent
 import android.view.View
 import android.widget.EditText
+import android.widget.ScrollView
 import android.widget.TextView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -48,6 +50,10 @@ class GamesTest : ScreenTest<MainActivity>() {
         start(MainActivity::class.java)
         shot(name)
         for (p in Program.entries) {
+            // On the smallest phones some icons are a slide away.
+            val list = views(screen).first { it is ScrollView } as ScrollView; val icon = named(p.label)
+            val at = Rect().also(icon::getDrawingRect); list.offsetDescendantRectToMyCoords(icon, at); list.scrollTo(0, at.bottom - list.height); idle()
+            assertTrue(p.label, at.top >= list.scrollY && at.bottom <= list.scrollY + list.height)
             fits(named(p.label), screen)
             press(p.label)
             assertEquals(p.screen.name, shadowOf(a).nextStartedActivity.component!!.className)

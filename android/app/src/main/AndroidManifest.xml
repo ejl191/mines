@@ -74,5 +74,45 @@
             android:label="@string/taipei"
             android:exported="false"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|fontScale|locale|layoutDirection" />
+        <activity
+            android:name=".GolfActivity"
+            android:label="@string/golf"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|fontScale|locale|layoutDirection" />
+        <activity
+            android:name=".TutActivity"
+            android:label="@string/tut"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|fontScale|locale|layoutDirection" />
+        <activity
+            android:name=".PeggedActivity"
+            android:label="@string/pegged"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|fontScale|locale|layoutDirection" />
+        <activity
+            android:name=".KlotskiActivity"
+            android:label="@string/klotski"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|fontScale|locale|layoutDirection" />
+        <activity
+            android:name=".DropActivity"
+            android:label="@string/tictacdrop"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|fontScale|locale|layoutDirection" />
+        <activity
+            android:name=".RodentActivity"
+            android:label="@string/rodent"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|fontScale|locale|layoutDirection" />
+        <activity
+            android:name=".InkActivity"
+            android:label="@string/inkball"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|fontScale|locale|layoutDirection" />
+        <activity
+            android:name=".ChessActivity"
+            android:label="@string/chess"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|fontScale|locale|layoutDirection" />
     </application>
 </manifest>

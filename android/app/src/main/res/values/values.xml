@@ -12,6 +12,14 @@
     <string name="tripeaks">TriPeaks</string>
     <string name="tetravex">TetraVex</string>
     <string name="taipei">Taipei</string>
+    <string name="golf">Golf</string>
+    <string name="tut">Tut\'s Tomb</string>
+    <string name="pegged">Pegged</string>
+    <string name="klotski">Klotski</string>
+    <string name="tictacdrop">Tic Tac Drop</string>
+    <string name="rodent">Rodent\'s Revenge</string>
+    <string name="inkball">InkBall</string>
+    <string name="chess">Chess</string>
     <color name="desk">#008080</color>
     <color name="title">#000080</color>
     <style name="App" parent="@android:style/Theme.Material.NoActionBar">
